@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="icon" href="icon-192.png" />
 
-  <title>TIF Talent Tracker v15.87</title>
+  <title>TIF Talent Tracker v15.88</title>
   <style>
     :root{
       --maroon:#6d1b3a; --blue:#1f4e8c; --skyblue:#7ec8e3; --cream:#e9f1fa; --card:#ffffff;
@@ -135,14 +135,37 @@
     .videokort video{width:100%;max-height:66vh;background:#000;border-radius:12px}
     .videofejl{color:#fff;font-size:14px;line-height:1.4}
     .videokort .btn{margin:0}
+    /* Bevaegelse: siden og programmets ur. Uret ligger uden for siderne (som videoafspilleren),
+       saa en gentegning af siden aldrig roerer det. */
+    .bevliste{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.45}
+    .bevliste li{margin:2px 0}
+    #bevaegelseStart{display:block;width:100%;margin:12px 0 4px;font-size:17px;padding:14px}
+    .bevtid{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px;margin:6px 0 0}
+    .bevtid b{font-variant-numeric:tabular-nums}
+    .bevhusk{display:block;margin-top:4px;color:var(--blue);font-weight:700}
+    .bevbag{position:fixed;inset:0;z-index:980;background:var(--maroon);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:18px 16px;padding-bottom:max(18px,env(safe-area-inset-bottom));overflow-y:auto}
+    .bevbag.pause{background:var(--blue)}
+    .bevbag.faerdig{background:var(--ok)}
+    .bevtop{width:100%;display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:700;opacity:.9}
+    .bevmidt{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;max-width:520px}
+    .bevtilstand{font-size:32px;font-weight:900;letter-spacing:.02em}
+    .bevnavn{font-size:26px;font-weight:800;overflow-wrap:anywhere}
+    .bevur{font-size:min(34vw,170px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+    .bevrunde{font-size:17px;font-weight:700}
+    .bevtekst{font-size:15px;line-height:1.4;opacity:.95;max-width:440px}
+    .bevnaeste{font-size:15px;background:rgba(255,255,255,.16);border-radius:12px;padding:8px 12px;width:100%;max-width:440px}
+    .bevknapper{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%;max-width:520px}
+    .bevknapper .btn{margin:0;flex:1 1 30%;min-width:96px;background:#fff;color:var(--text);font-size:16px;padding:13px 10px}
+    .bevknapper .btn.secondary{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.75)}
     .demobanner{margin:0;padding:10px 14px;background:#fff4d6;border-bottom:1px solid #f0d99a;color:#6b4d00;font-size:14px;line-height:1.45}
     /* Se som spiller: banneret sidder i den klistrede header, saa det altid kan ses, og kun
-       Fodteknik, Jonglering og Rangliste vises. Admins egne faner roeres ikke - de skjules
+       Fodteknik, Jonglering og Rangliste vises (og Bevaegelse, hvis barnets aargang har det -
+       den foelger sin hidden-klasse). Admins egne faner roeres ikke - de skjules
        af klassen paa body, og naar den fjernes, staar de, som de stod. */
     .somspillerbanner{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:10px -16px -10px;padding:9px 16px;background:#fff4d6;border-top:1px solid #f0d99a;color:#6b4d00;font-size:14px;line-height:1.4}
     .somspillerbanner span{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
     .somspillerbanner .btn{margin:0;flex:0 0 auto}
-    body.somspiller #mainNav > button:not(#tab-footwork):not(#tab-juggle):not(#tab-leaderboard){display:none!important}
+    body.somspiller #mainNav > button:not(#tab-footwork):not(#tab-juggle):not(#tab-bevaegelse):not(#tab-leaderboard){display:none!important}
     body.somspiller #tab-footwork, body.somspiller #tab-juggle, body.somspiller #tab-leaderboard{display:inline-block!important}
     button.kunvisning{opacity:.45;cursor:not-allowed}
     .checkrow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -183,7 +206,7 @@
   <h1>TIF Talent Tracker</h1>
   <p>Teknik · Mod · Glæde</p>
   <div class="headerstatusrow">
-    <div id="syncStatus" class="syncstatus">v15.87 · starter login...</div>
+    <div id="syncStatus" class="syncstatus">v15.88 · starter login...</div>
     <button id="headerLogout" class="hidden" onclick="logout()">Log ud</button>
   </div>
   <div id="seSomSpillerBanner" class="somspillerbanner hidden" role="status"></div>
@@ -229,6 +252,7 @@
   <button onclick="showPage('training')" id="tab-training" class="hidden">Talentmærket</button>
   <button onclick="showPage('footwork')" id="tab-footwork" class="hidden">Fodteknik</button>
   <button onclick="showPage('juggle')" id="tab-juggle" class="hidden">Jonglering</button>
+  <button onclick="showPage('bevaegelse')" id="tab-bevaegelse" class="hidden">Bevægelse</button>
   <button onclick="showPage('challenges')" id="tab-challenges" class="hidden">Duel<span id="challengeBadge" class="navbadge hidden"></span></button>
   <button onclick="showPage('leaderboard')" id="tab-leaderboard">Rangliste</button>
   <button onclick="showPage('guide')" id="tab-guide">Guides</button>
@@ -351,6 +375,25 @@
   </div>
 </section>
 
+<section id="bevaegelse" class="page hidden">
+  <div class="card">
+    <h2>Bevægelse</h2>
+    <p class="small">10 minutter med hop, løb og sprint. Det gør dig hurtigere og stærkere i benene og lettere på fødderne. Tryk "Start program", så viser appen øvelserne én ad gangen med et ur.</p>
+    <div class="mutedbox" id="bevaegelseSikkerhed">
+      <b>Før I starter</b>
+      <ul class="bevliste">
+        <li>Træn på græs eller et andet blødt underlag.</li>
+        <li>Drop jumps kun fra et lavt trin - højst 20-30 cm, fx det nederste trappetrin. Ikke fra en kasse.</li>
+        <li>Gør det ondt, så stop.</li>
+        <li>Programmet kræver ca. 15 meter plads - bedst udendørs.</li>
+      </ul>
+    </div>
+    <button type="button" class="btn" id="bevaegelseStart" onclick="startBevaegelse()">▶ Start program</button>
+    <div id="bevaegelseProgramArea"></div>
+    <div id="bevaegelseArea"></div>
+  </div>
+</section>
+
 <section id="challenges" class="page hidden">
   <div class="card">
     <h2>Duel</h2>
@@ -388,6 +431,7 @@
       <p id="guideTalentIntro"><b>"Talentmærket":</b> Her er medaljerne. I ser øvelserne for jeres niveau, optager en kort video, hvor I udfører øvelsen, og uploader den. Træneren godkender eller afviser, og I kan følge status direkte under øvelsen. Det er den eneste del af appen, der giver bronze, sølv og guld.</p>
       <p id="guideFodteknik"><b>"Fodteknik":</b> Daglig fodteknik med øvelser i fire niveauer - Starter (2 point), Let (3), Mellem (4) og Svær (5) - og Grundtræning (5 point). En niveauøvelse tager 3 × 30 sekunder, en grundtræningsøvelse 5 minutter. Tryk + hver gang en øvelse er lavet. Samme øvelse 3 gange giver +5 i bonus, og én fra hvert niveau giver +7. Træner I mange dage i træk, kommer der en streak-bonus oveni. Nåede I det ikke en dag, kan I søge en joker, som træneren godkender - så bliver streaken ikke brudt. Der er ingen video: I registrerer selv, og træneren tager en stikprøve til træning.</p>
       <p><b>"Jonglering":</b> Jongleringsstigen. Træn jonglering derhjemme og kryds trin af, efterhånden som I når dem. Hvert trin giver 5, 10, 15 eller 20 point - jo højere oppe på stigen, jo flere - og stigen for det dårlige ben følger samme trappe. Også her er det på tillid, uden video. Stigen giver point, men ingen medaljer.</p>
+      <p id="guideBevaegelse" class="hidden"><b>"Bevægelse":</b> Et program på 10 minutter med hop, løb og sprint, som gør jer hurtigere og stærkere i benene. Tryk "Start program", så viser appen øvelserne én ad gangen med et ur, der siger, hvornår der skal arbejdes, og hvornår der er pause. Hver øvelse har en kort beskrivelse og et "Husk". Træn på græs eller et blødt underlag, og stop, hvis noget gør ondt. Der gemmes intet - det er bare god træning.</p>
       <p><b>"Duel":</b> Udfordr en holdkammerat i en fri duel, som "flest jongleringer" eller "fedeste trick" - eller, hvis jeres årgang kører Talentmærket, i en af øvelserne derfra. Modstanderen skal acceptere, før I begge kan uploade hver jeres video. Træneren afgør, hvem der vinder.</p>
       <p><b>"Rangliste":</b> Se hvordan point fordeler sig mellem spillerne - denne uge, denne måned eller samlet. Kun point fra Fodteknik og Jonglering tæller med. Talentmærket og dueller giver ingen point - de belønnes med medaljer og sejre.</p>
       <p><b>"Månedens spiller":</b> Hver måned bliver én spiller i hver årgang Månedens spiller og får et emblem. Det er den, der har trænet fodteknik flest dage. Ved lighed tæller træningstid, så antal øvelser og så point. Man kan ikke vinde to måneder i træk. Kun børn med eget login kan vinde. Vinderen findes den 5. i den næste måned og står øverst på ranglisten og på spillerens profil.</p>
@@ -625,7 +669,7 @@
 </section>
 
 <div class="footer-note">
-  TIF Talent Tracker v15.87 · gamification til spillere: træningsvideoer, point, rang og udfordringer.<br>
+  TIF Talent Tracker v15.88 · gamification til spillere: træningsvideoer, point, rang og udfordringer.<br>
   <button type="button" class="linkbtn" style="margin-top:6px" onclick="openPrivacy()">Sådan behandler vi jeres data</button>
 </div>
 
@@ -2416,10 +2460,11 @@ function isDemoUser(){ return currentUserDoc?.demo === true; }
 // fodteknikken gaar igennem, kaster, hvis de alligevel naas.
 let seSomSpiller = null;          // {pid, foer} mens admin ser appen som et barn
 let tegnerSomSpiller = false;     // sand, mens somSpiller() tegner
-const SE_SOM_SPILLER_SIDER = ["footwork", "juggle", "leaderboard"];
+const SE_SOM_SPILLER_SIDER = ["footwork", "juggle", "bevaegelse", "leaderboard"];
 const SE_SOM_SPILLER_BESKED = "Det her er kun en visning af, hvad barnet ser - intet kan ændres her.\n\nTryk \"Tilbage til admin\" for at komme tilbage.";
-// Knapper paa de tre sider, der kun viser noget andet frem - alt andet slaas fra.
-const SE_SOM_SPILLER_TILLADT = /^\s*(setFootworkDay|visGuideVideo|setLeaderboardPeriod|setLeaderboardScope)\(/;
+// Knapper paa siderne, der kun viser noget andet frem - alt andet slaas fra. Bevaegelses
+// program skriver intet, saa det kan ogsaa koeres i visningen.
+const SE_SOM_SPILLER_TILLADT = /^\s*(setFootworkDay|visGuideVideo|setLeaderboardPeriod|setLeaderboardScope|startBevaegelse)\(/;
 function seSomSpillerSpaerret(){
   if(!seSomSpiller) return false;
   besked(SE_SOM_SPILLER_BESKED);
@@ -2494,6 +2539,7 @@ function startSeSomSpiller(pid){
   leaderboardPeriod = "all"; leaderboardScope = "own"; footworkDaySelected = null;
   document.body.classList.add("somspiller");
   seSomSpillerBanner();
+  applyBevaegelseVisibility();   // Bevaegelse-fanen foelger barnets aargang
   showPage("footwork");
   window.scrollTo(0, 0);
 }
@@ -2501,8 +2547,10 @@ function stopSeSomSpiller(){
   if(!seSomSpiller) return;
   const f = seSomSpiller.foer;
   seSomSpiller = null;
+  if(bevKoersel) bevaegelseStop();
   document.body.classList.remove("somspiller");
   seSomSpillerBanner();
+  applyBevaegelseVisibility();   // admins egen: altid
   leaderboardPeriod = f.periode; leaderboardScope = f.omfang; footworkDaySelected = f.dag;
   // Admins aargangsvalg paa ranglisten bor i selve feltet, som barnets visning ikke har.
   // Det saettes ind igen, saa ranglisten finder det, naar den tegnes som admins.
@@ -2571,6 +2619,27 @@ async function toggleYearTalentmaerke(year){
   try{
     await setDoc(doc(db, "clubConfig", "modules"),
       {talentmaerke: {[y]: on ? false : deleteField()}, updatedAt: serverTimestamp(), updatedBy: currentUser?.email || ""},
+      {merge:true});
+  }catch(e){
+    console.error(e);
+    besked("Kunne ikke ændre indstillingen: " + (e.message || "ukendt fejl"));
+  }
+}
+// Bevaegelse pr. aargang (v15.88): SLAAET FRA, til admin slaar det til. Til = true i
+// clubConfig/modules.bevaegelse; fra = feltet fjernes (deleteField), saa dokumentet kun
+// rummer de aargange, der har det.
+async function toggleYearBevaegelse(year){
+  if(seSomSpillerSpaerret()) return;
+  if(!isAdmin()) return besked("Kun admin kan ændre det.");
+  const y = normalizeYearValue(year);
+  const on = bevaegelseOn(y);
+  const tekst = on
+    ? `Slå Bevægelse FRA for årgang ${y}?\n\nFamilierne mister fanen "Bevægelse" med 10-minutters-programmet. Der er intet gemt om børnene, så intet går tabt.\n\nDu kan slå det til igen når som helst.`
+    : `Slå Bevægelse TIL for årgang ${y}?\n\nSpillerne i årgangen får fanen "Bevægelse": ${BEVAEGELSE.length} øvelser med hop, løb og sprint og et program på 10 minutter. Der gemmes intet om børnene, og der er ingen point.\n\nDu kan slå det fra igen når som helst.`;
+  if(!await spoerg(tekst, {ja: on ? "Slå fra" : "Slå til"})) return;
+  try{
+    await setDoc(doc(db, "clubConfig", "modules"),
+      {bevaegelse: {[y]: on ? deleteField() : true}, updatedAt: serverTimestamp(), updatedBy: currentUser?.email || ""},
       {merge:true});
   }catch(e){
     console.error(e);
@@ -2709,7 +2778,7 @@ onAuthStateChanged(auth, async (user)=>{
     // Demo-accepten gaelder ét login, ikke én fane: ryddes her, saa skaermen kommer igen
     // ved naeste log ind - ogsaa uden at lukke browseren.
     try{ sessionStorage.removeItem(DEMO_CONSENT_KEY); }catch{}
-    setSyncStatus("v15.87 · ikke logget ind");
+    setSyncStatus("v15.88 · ikke logget ind");
     return;
   }
   const uref = doc(db, "users", user.uid);
@@ -2745,7 +2814,7 @@ onAuthStateChanged(auth, async (user)=>{
     document.getElementById("consentQuestion").textContent = isDemoUser()
       ? "Det her er skærmen, enhver familie møder første gang. I demoen vises den hver gang, så I kan se den igen."
       : "Bekræfter du som forælder, at du har læst det, og at dit barn må bruge appen?";
-    setSyncStatus("v15.87 · bekræft inden I går i gang");
+    setSyncStatus("v15.88 · bekræft inden I går i gang");
     return;
   }
   if(currentUserDoc.mustChangePassword === true){
@@ -2753,7 +2822,7 @@ onAuthStateChanged(auth, async (user)=>{
     document.getElementById("mainNav").classList.add("hidden");
     document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
     document.getElementById("forcePassword").classList.remove("hidden");
-    setSyncStatus("v15.87 · vælg din egen adgangskode");
+    setSyncStatus("v15.88 · vælg din egen adgangskode");
     return;
   }
   document.getElementById("mainNav").classList.remove("hidden");
@@ -2770,6 +2839,7 @@ onAuthStateChanged(auth, async (user)=>{
   document.getElementById("tab-admin").classList.toggle("hidden", !isAdmin());
   document.getElementById("userInfo").textContent = `${user.email} · ${currentUserDoc.role || "coach"} · adgang: ${allowedYears().join(", ") || "ingen årgange endnu"}`;
   applyModuleVisibility();
+  applyBevaegelseVisibility();
   showPage(isPlayer() ? (talentmaerkeForMe() ? "training" : "footwork") : "players");
   startListeners();
 });
@@ -2850,8 +2920,10 @@ function startListeners(){
         // Kender loginnet ikke sin aargang, bruges den fra spillerens eget dokument.
         if(!ranglisteAar) lytRangliste(normalizeYearValue(currentPlayerLink.year));
       }
+      // Bevaegelse foelger barnets aargang, som foerst kendes nu.
+      applyBevaegelseVisibility();
     }
-    setSyncStatus("v15.87 · live database aktiv");
+    setSyncStatus("v15.88 · live database aktiv");
     renderAll();
   };
   spillereHentet = false;
@@ -2860,7 +2932,7 @@ function startListeners(){
       players = snap.exists() ? [migratePlayer({id: snap.id, ...snap.data()})] : [];
       spillereHentet = true;
       spillerFaaet();
-    }, (e)=>setSyncStatus("v15.87 · databasefejl: " + e.code))] : [];
+    }, (e)=>setSyncStatus("v15.88 · databasefejl: " + e.code))] : [];
     if(!egenId){ players = []; spillereHentet = true; spillerFaaet(); }
   } else {
     unsubPlayers = subscribeYearScoped("players", (idx, docs)=>{
@@ -2868,7 +2940,7 @@ function startListeners(){
       if(Object.keys(playersChunks).length >= forventedeDele){ spillereHentet = true; planlaegKaaring(); }
       players = Object.values(playersChunks).flat().map(migratePlayer).filter(p=>canAccessYear(p.year));
       spillerFaaet();
-    }, (e)=>setSyncStatus("v15.87 · databasefejl: " + e.code));
+    }, (e)=>setSyncStatus("v15.88 · databasefejl: " + e.code));
   }
   // Spillerens egen aargang kendes fra loginnet (som allowedYears); mangler den dér,
   // startes lytteren, naar spillerens eget dokument er kommet (se spillerFaaet).
@@ -3105,6 +3177,7 @@ function startListeners(){
     clubModules = snap.exists() ? snap.data() : {};
     renderAll();
     applyModuleVisibility();
+    applyBevaegelseVisibility();
   }, (e)=>console.error("clubConfig listener", e));
 
   // Maanedens spiller: de gemte kaaringer. Laeses af alle aktive logins.
@@ -3499,14 +3572,14 @@ async function deletePlayer(id){
   const skrevet = ((await indtast(`Skriv spillerens navn for at bekræfte:\n\n${navn}`, {ja: "Slet alt", farlig: true})) || "").trim();
   if(skrevet !== navn.trim()) return besked("Navnet passede ikke. Intet er slettet.");
 
-  setSyncStatus("v15.87 · sletter...");
+  setSyncStatus("v15.88 · sletter...");
   let svar;
   try{
     // Serveren tjekker navnet igen, før den sletter noget.
     svar = (await sletSpillerPaaServeren({playerId: id, navn: skrevet})).data;
   }catch(e){
     console.error(e);
-    setSyncStatus("v15.87 · live database aktiv");
+    setSyncStatus("v15.88 · live database aktiv");
     const kode = String(e?.code || "").replace(/^functions\//, "");
     const tekst = serverFejlTekst(e);
     // Afviste serveren kaldet, før den gik i gang, er intet slettet - så ingen opfordring.
@@ -3514,7 +3587,7 @@ async function deletePlayer(id){
     return besked("Kunne ikke slette: " + tekst
       + (afvist ? "" : `\n\nNåede noget at blive slettet, så tryk "Slet alt" igen - så gør serveren resten.`));
   }
-  setSyncStatus("v15.87 · live database aktiv");
+  setSyncStatus("v15.88 · live database aktiv");
 
   const fejl = Array.isArray(svar?.fejl) ? svar.fejl : [];
   if(fejl.length){
@@ -3877,11 +3950,13 @@ function renderYearControl(){
   area.innerHTML = allKnownYears().map(y=>{
     const isOpen = !closed.has(normalizeYearValue(y));
     const medaljer = talentmaerkeOn(y);
+    const bev = bevaegelseOn(y);
     return `<div class="yearline"><div><b>${y}</b>
-      <div class="small">${isOpen ? "Åben for oprettelse" : "Lukket for nye spillere"} · Talentmærket: ${medaljer ? "til" : "fra"}</div></div>
+      <div class="small">${isOpen ? "Åben for oprettelse" : "Lukket for nye spillere"} · Talentmærket: ${medaljer ? "til" : "fra"} · Bevægelse: ${bev ? "til" : "fra"}</div></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
         <button class="btn ${isOpen ? "danger" : "secondary"} smallbtn" onclick="toggleAdminYear('${y}')">${isOpen ? "Luk" : "Åbn"}</button>
         <button class="toggle ${medaljer ? "on" : ""}" onclick="toggleYearTalentmaerke('${y}')">${medaljer ? "Mærke til" : "Mærke fra"}</button>
+        <button class="toggle ${bev ? "on" : ""}" onclick="toggleYearBevaegelse('${y}')">${bev ? "Bevægelse til" : "Bevægelse fra"}</button>
       </div></div>`;
   }).join("");
 }
@@ -4230,11 +4305,11 @@ async function migrateOldPlayers(){
       count++;
     }
     besked("Migrering færdig: " + count + " spillere flyttet til players collection.");
-    setSyncStatus("v15.87 · migrering færdig");
+    setSyncStatus("v15.88 · migrering færdig");
   }catch(e){
     console.error(e);
     besked("Migrering fejlede: " + e.message + ". Tjek at Firestore Rules tillader admin at læse tifTalentTracker/sharedState.");
-    setSyncStatus("v15.87 · migrering fejlede");
+    setSyncStatus("v15.88 · migrering fejlede");
   }
 }
 
@@ -4386,7 +4461,7 @@ async function uploadSubmission(playerId, stepIndex, exercise, file, challengeId
   // og de to ting fejler af vidt forskellige grunde.
   let stage = "video";
   try{
-    setSyncStatus("v15.87 · uploader video...");
+    setSyncStatus("v15.88 · uploader video...");
     // Mappen hedder LOGINNETS id, ikke spillerens. Lagerreglerne kan sammenligne det med
     // den, der er logget ind, og dermed sikre, at man kun uploader til sin egen mappe.
     const path = `submissions/${currentUser.uid}/${Date.now()}_${file.name}`;
@@ -4430,12 +4505,12 @@ async function uploadSubmission(playerId, stepIndex, exercise, file, challengeId
       try{ await deleteObject(sref); }catch(ryd){ console.error("kunne ikke rydde den uploadede fil", ryd); }
       throw e;
     }
-    setSyncStatus("v15.87 · live database aktiv");
+    setSyncStatus("v15.88 · live database aktiv");
     besked("Video uploadet! Din træner skal godkende den.");
   }catch(e){
     console.error("upload fejlede i trin:", stage, e);
     besked(uploadErrorText(stage, e));
-    setSyncStatus("v15.87 · live database aktiv");
+    setSyncStatus("v15.88 · live database aktiv");
   }
 }
 function uploadErrorText(stage, e){
@@ -5869,6 +5944,7 @@ function guideVideoPladser(){
   return [
     {gruppe:"Fodteknik",         pladser: footworkIVisningsorden().map(ex=>({key:"f_" + ex.kode, navn: ex.navn}))},
     {gruppe:"Jongleringstricks", pladser: JUGGLE_TRICKS.map(t=>({key:"t_" + t.id, navn: t.navn}))},
+    {gruppe:"Bevægelse",         pladser: BEVAEGELSE.map(ex=>({key:"b_" + ex.kode, navn: ex.navn}))},
     {gruppe:"Talentmærket",      pladser: exercises.map((ex, i)=>({key:"m_" + i, navn: ex}))}
   ];
 }
@@ -6095,6 +6171,333 @@ async function deleteGuideVideo(key){
 }
 
 // ---------------------------------------------------------------------------
+// BEVAEGELSE (v15.88)
+// Et program paa 10 minutter med hop, loeb og sprint. Modulet er bevidst helt uden data
+// (ejerens beslutning): ingen point, ingen streak, intet gemt pr. barn - siden viser
+// oevelserne, og programmets ur koerer i browseren og skriver intet. Det eneste, der ligger
+// i databasen, er admins valg af aargange (clubConfig/modules, feltet bevaegelse) og
+// instruktionsvideoerne i clubConfig/guideVideos under pladserne "b_" + kode.
+//
+// Modulet er SLAAET FRA, til admin slaar det til for en aargang: kun en aargang med
+// vaerdien true ser det. (Talentmaerket er omvendt: til, til det slaas fra.)
+
+// BEVAEGELSE - DATA. Ren data og beregning uden DOM og database - tests/logik/bevaegelse.test.mjs
+// henter blokken herfra og regner tidslinjen efter.
+const BEVAEGELSE = [
+  {kode:"a", navn:"Pogos",
+   tekst:"Små, hurtige hop på forfoden med næsten strakte ben. Fødderne rører kun jorden et kort øjeblik - du hopper som en bold.",
+   husk:"Bliv oppe på forfoden, og lad hælene svæve."},
+  {kode:"b", navn:"Skips",
+   tekst:"Spring fremad med et højt knæ og den modsatte arm med op. Skift side for hvert spring.",
+   husk:"Let og i rytme - ikke hurtigt."},
+  {kode:"c", navn:"Skaters",
+   tekst:"Hop fra side til side, fra det ene ben over på det andet, som en skøjteløber.",
+   husk:"Stå stille et øjeblik på landingsbenet, før du hopper tilbage."},
+  {kode:"d", navn:"Broad jumps",
+   tekst:"Længdespring med samlede ben. Sving armene, og hop så langt frem, du kan. 4 hop pr. runde.",
+   husk:"Land blødt i knæene, og stå helt stille, før du tager næste hop."},
+  {kode:"e", navn:"Straight bound",
+   tekst:"Lange, fjedrende løbespring ligeud - fra fod til fod. Knæet frem, og armene med.",
+   husk:"Hellere lange og lette spring end hurtige."},
+  {kode:"f", navn:"Drop jumps",
+   tekst:"Træd ned fra et lavt trin, land på begge fødder, og hop med det samme lige op i luften. 4 hop pr. runde.",
+   husk:"Kun fra et lavt trin - højst 20-30 cm, fx det nederste trappetrin. Ikke fra en kasse."},
+  {kode:"g", navn:"Sprints",
+   tekst:"Sprint 15 meter, så hurtigt du kan. Gå roligt tilbage, og start igen. 3 sprint i alt.",
+   husk:"Gå helt roligt tilbage - så er du klar til næste sprint."}
+];
+const BEVAEGELSE_OPVARMNING = {navn:"Opvarmning", tekst:"Let løb på stedet, høje knæ og hælspark."};
+// Programmet i raekkefoelge. kode null er opvarmningen. En oevelse har et antal runder af
+// "kor" sekunders arbejde og "pause" sekunders pause; sprintenes 20 sekunder er sprint OG
+// gang tilbage, saa de har ingen pause for sig.
+const BEVAEGELSE_PROGRAM = [
+  {kode:null, sek:60},
+  {kode:"a", runder:2, kor:20, pause:20},
+  {kode:"b", runder:2, kor:20, pause:20},
+  {kode:"c", runder:2, kor:20, pause:20},
+  {kode:"d", runder:2, kor:20, pause:20},
+  {kode:"e", runder:2, kor:20, pause:20},
+  {kode:"f", runder:2, kor:20, pause:20},
+  {kode:"g", runder:3, kor:20, pause:0}
+];
+function bevaegelseOevelse(kode){ return BEVAEGELSE.find(e=>e.kode === kode) || null; }
+// Programmet foldet ud til trin: hvert trin har sin start og varighed i sekunder.
+// type: "opvarmning", "kor" (arbejde), "pause" eller "sprint".
+function bevaegelseTrin(){
+  const ud = [];
+  let t = 0;
+  BEVAEGELSE_PROGRAM.forEach((b, blok)=>{
+    if(!b.kode){
+      ud.push({blok, type:"opvarmning", kode:null, navn:BEVAEGELSE_OPVARMNING.navn, start:t, sek:b.sek});
+      t += b.sek;
+      return;
+    }
+    const ex = bevaegelseOevelse(b.kode);
+    for(let r = 1; r <= b.runder; r++){
+      ud.push({blok, type: b.pause ? "kor" : "sprint", kode:b.kode, navn:ex.navn, runde:r, runder:b.runder, start:t, sek:b.kor});
+      t += b.kor;
+      if(b.pause){
+        ud.push({blok, type:"pause", kode:b.kode, navn:ex.navn, runde:r, runder:b.runder, start:t, sek:b.pause});
+        t += b.pause;
+      }
+    }
+  });
+  return ud;
+}
+function bevaegelseVarighed(){ return bevaegelseTrin().reduce((s, x)=>s + x.sek, 0); }
+// Hvornaar hver oevelse begynder - og "Færdig" til sidst.
+function bevaegelseTidslinje(){
+  const ud = [];
+  bevaegelseTrin().forEach(x=>{ if(!ud.length || ud[ud.length - 1].blok !== x.blok) ud.push({blok:x.blok, kode:x.kode, navn:x.navn, start:x.start}); });
+  ud.push({blok:null, kode:null, navn:"Færdig", start:bevaegelseVarighed()});
+  return ud.map(x=>({kode:x.kode, navn:x.navn, start:x.start}));
+}
+function bevaegelseUr(sek){
+  const s = Math.max(0, Math.ceil(sek));
+  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+}
+// Hvor i programmet man er, naar der er gaaet ms millisekunder: trinnet, hvor meget der er
+// tilbage af det og af hele programmet. Regnes af tiden alene, ikke af antal tik.
+function bevaegelseStatus(ms){
+  const trin = bevaegelseTrin(), total = bevaegelseVarighed();
+  const sek = Math.max(0, (Number(ms) || 0) / 1000);
+  if(sek >= total) return {faerdig:true, nr:trin.length, trin:null, naeste:null, igen:0, ialtIgen:0};
+  const nr = trin.findIndex(x=>sek < x.start + x.sek);
+  const x = trin[nr];
+  const naesteBlok = trin.find(y=>y.blok > x.blok) || null;
+  return {faerdig:false, nr, trin:x, naeste:trin[nr + 1] || null, naesteOevelse:naesteBlok ? naesteBlok.navn : "Færdig",
+    igen:x.start + x.sek - sek, ialtIgen:total - sek};
+}
+// BEVAEGELSE - SIDEN
+
+// Hvem ser modulet. Opt-in: kun vaerdien true taeller.
+function bevaegelseOn(year){
+  const m = clubModules?.bevaegelse;
+  if(!m || typeof m !== "object") return false;
+  return m[normalizeYearValue(year)] === true;
+}
+// En spiller foelger sit barns aargang, en traener ser det, hvis bare én af aargangene har
+// det, og admin ser det altid - undtagen i Se som spiller, hvor det er barnets aargang, der
+// afgoer det.
+function bevaegelseForMe(){
+  if(!currentUser || !currentUserDoc) return false;
+  if(seSomSpiller){
+    const p = players.find(x=>x.id === seSomSpiller.pid);
+    return !!p && bevaegelseOn(p.year);
+  }
+  if(isAdmin()) return true;
+  if(isPlayer()) return currentPlayerLink ? bevaegelseOn(currentPlayerLink.year) : allowedYears().some(y=>bevaegelseOn(y));
+  return allowedYears().some(y=>bevaegelseOn(y));
+}
+// Fanen og afsnittet under Guides. Koeres ved login, naar indstillingen aendrer sig, naar
+// spillerens eget barn er hentet, og naar admin gaar ind i og ud af Se som spiller. Staar
+// brugeren paa siden, naar den forsvinder, flyttes de (som applyModuleVisibility).
+function applyBevaegelseVisibility(){
+  const til = bevaegelseForMe();
+  document.getElementById("tab-bevaegelse")?.classList.toggle("hidden", !til);
+  document.getElementById("guideBevaegelse")?.classList.toggle("hidden", !til);
+  if(til) return;
+  if(bevKoersel) bevaegelseStop();
+  const side = document.getElementById("bevaegelse");
+  if(side && !side.classList.contains("hidden")) showPage(seSomSpiller || isPlayer() ? "footwork" : "players");
+}
+let bevaegelseTegnet = "";
+function renderBevaegelse(){
+  if(seSomSpiller && !tegnerSomSpiller) return somSpiller(renderBevaegelse);   // Se som spiller: tegnes som barnet
+  const prog = document.getElementById("bevaegelseProgramArea"), area = document.getElementById("bevaegelseArea");
+  if(!prog || !area) return;
+  if(!prog.dataset.filled){
+    prog.innerHTML = `<div class="phasehead">Programmet<span>10 minutter i alt</span></div>
+      <div class="bevtid">${bevaegelseTidslinje().map(x=>`<b>${bevaegelseUr(x.start)}</b><span>${escapeHtml(x.navn)}</span>`).join("")}</div>
+      <p class="small" style="margin:8px 0 0">Opvarmning 1 minut. Så 2 runder af hver øvelse: 20 sekunder, hvor du kører, og 20 sekunders pause. Til sidst 3 sprint, hvor du hver gang har 20 sekunder til at sprinte og gå tilbage.</p>`;
+    prog.dataset.filled = "1";
+  }
+  // Oevelserne tegnes kun om, naar noget har aendret sig (en video er lagt op eller slettet),
+  // saa et tryk paa "Se video" ikke rammer en knap, der lige er skiftet ud.
+  const runder = kode=>BEVAEGELSE_PROGRAM.find(b=>b.kode === kode);
+  const html = `<div class="phasehead sektion">Øvelserne<span>I den rækkefølge, de kommer</span></div>`
+    + BEVAEGELSE.map(ex=>{
+      const b = runder(ex.kode);
+      return `<div class="ladderrow">
+        <div class="laddermid"><b>${escapeHtml(ex.navn)}</b><span class="medalmark">${b.runder} × ${b.kor} sek.</span>
+          <div class="ladderstep">${escapeHtml(ex.tekst)}<span class="bevhusk">Husk: ${escapeHtml(ex.husk)}</span></div>${guideVideoKnap("b_" + ex.kode, ex.navn)}</div>
+      </div>`;
+    }).join("");
+  if(bevaegelseTegnet !== html || !area.firstChild){ area.innerHTML = html; bevaegelseTegnet = html; }
+}
+
+// BEVAEGELSE - PROGRAMMETS UR
+// Tiden regnes af vaeguret (Date.now) fra programmets start - ikke af, hvor mange gange
+// uret har tikket. En telefon, der sover eller lægger fanen i baggrunden, tikker sjaeldnere;
+// naar den vaagner, staar uret, hvor det skal. Pause flytter starttidspunktet, naar man
+// fortsaetter, og "Spring over" flytter det til naeste trins start.
+// Skaermen holdes vaagen med Wake Lock, hvor browseren kan; laasen slippes ved stop, ved
+// faerdig og naar siden skjules (og tages igen, naar man kommer tilbage). Der er ingen lyd.
+// INTET skrives i databasen.
+let bevKoersel = null;      // {fra, pauseVed, nr, faerdig, uret}
+let bevLaas = null, bevLaasBeder = false;
+let bevFokusFoer = null;
+function bevaegelseGaaet(){
+  if(!bevKoersel) return 0;
+  return (bevKoersel.pauseVed !== null ? bevKoersel.pauseVed : Date.now()) - bevKoersel.fra;
+}
+function bevaegelseVibrer(moenster){
+  try{ if(typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate(moenster); }catch(e){}
+}
+async function bevaegelseHoldVaagen(){
+  if(!bevKoersel || bevKoersel.faerdig || bevLaas || bevLaasBeder || document.visibilityState !== "visible") return;
+  if(typeof navigator === "undefined" || !navigator.wakeLock || typeof navigator.wakeLock.request !== "function") return;
+  bevLaasBeder = true;
+  try{
+    const laas = await navigator.wakeLock.request("screen");
+    if(!bevKoersel || bevKoersel.faerdig || document.visibilityState !== "visible"){ try{ await laas.release(); }catch(e){} return; }
+    bevLaas = laas;
+    if(laas.addEventListener) laas.addEventListener("release", ()=>{ if(bevLaas === laas) bevLaas = null; });
+  }catch(e){
+    // Browseren sagde nej (fx batterispare-tilstand). Programmet koerer videre uden.
+  }finally{
+    bevLaasBeder = false;
+  }
+}
+function bevaegelseSlipVaagen(){
+  const laas = bevLaas;
+  bevLaas = null;
+  if(!laas) return;
+  try{ const p = laas.release(); if(p && p.catch) p.catch(()=>{}); }catch(e){}
+}
+document.addEventListener("visibilitychange", ()=>{
+  if(document.visibilityState === "visible"){
+    if(bevKoersel && !bevKoersel.faerdig){ bevaegelseTik(); bevaegelseHoldVaagen(); }
+  } else bevaegelseSlipVaagen();
+});
+function bevaegelseBag(){
+  let bag = document.getElementById("bevKoersel");
+  if(bag) return bag;
+  bag = document.createElement("div");
+  bag.id = "bevKoersel";
+  bag.className = "bevbag hidden";
+  bag.setAttribute("role", "dialog");
+  bag.setAttribute("aria-modal", "true");
+  bag.setAttribute("aria-label", "Bevægelse - programmet");
+  document.body.appendChild(bag);
+  return bag;
+}
+function bevaegelseTegn(){
+  const bag = bevaegelseBag();
+  if(!bevKoersel) return;
+  if(bevKoersel.faerdig){
+    bag.className = "bevbag faerdig";
+    bag.innerHTML = `<div class="bevtop"><span>Bevægelse</span><span>10:00</span></div>
+      <div class="bevmidt" aria-live="polite">
+        <div class="bevtilstand" id="bevTilstand">Færdig!</div>
+        <div class="bevnavn" id="bevNavn">Godt gået</div>
+        <div class="bevtekst">Du har været igennem alle ${BEVAEGELSE.length} øvelser på 10 minutter. Drik lidt vand, og gå et par minutter, så benene kan falde til ro.</div>
+      </div>
+      <div class="bevknapper"><button type="button" class="btn" id="bevLuk" onclick="bevaegelseStop()">Luk</button></div>`;
+    bag.querySelector("#bevLuk").focus();
+    return;
+  }
+  const st = bevaegelseStatus(bevaegelseGaaet());
+  const x = st.trin, pauset = bevKoersel.pauseVed !== null;
+  const ex = x.kode ? bevaegelseOevelse(x.kode) : null;
+  let tilstand, runde, tekst;
+  if(x.type === "pause"){
+    tilstand = "Pause";
+    runde = `Runde ${x.runde}/${x.runder}`;
+    const n = st.naeste;
+    tekst = n && n.kode === x.kode ? `Pust ud. Næste runde: ${x.navn} ${n.runde}/${n.runder}.`
+      : n ? `Pust ud. Gør klar til ${n.navn}${bevaegelseOevelse(n.kode) ? " - " + bevaegelseOevelse(n.kode).husk : ""}` : "Pust ud.";
+  } else if(x.type === "opvarmning"){
+    tilstand = "Kør!"; runde = "1 minut"; tekst = BEVAEGELSE_OPVARMNING.tekst;
+  } else if(x.type === "sprint"){
+    tilstand = "Kør!"; runde = `Sprint ${x.runde}/${x.runder}`; tekst = "Sprint 15 meter - og gå roligt tilbage.";
+  } else {
+    tilstand = "Kør!"; runde = `Runde ${x.runde}/${x.runder}`; tekst = "Husk: " + ex.husk;
+  }
+  bag.className = "bevbag" + (x.type === "pause" || pauset ? " pause" : "");
+  bag.innerHTML = `<div class="bevtop"><span>Bevægelse</span><span>Tilbage i alt <b id="bevIalt">${bevaegelseUr(st.ialtIgen)}</b></span></div>
+    <div class="bevmidt">
+      <div aria-live="polite">
+        <div class="bevtilstand" id="bevTilstand">${pauset ? "På pause" : escapeHtml(tilstand)}</div>
+        <div class="bevnavn" id="bevNavn">${escapeHtml(x.navn)}</div>
+        <div class="bevrunde" id="bevRunde">${escapeHtml(runde)}</div>
+      </div>
+      <div class="bevur" id="bevUr">${Math.max(0, Math.ceil(st.igen))}</div>
+      <div class="bevtekst" id="bevTekst">${escapeHtml(tekst)}</div>
+      <div class="bevnaeste" id="bevNaeste">Næste øvelse: <b>${escapeHtml(st.naesteOevelse)}</b></div>
+    </div>
+    <div class="bevknapper">
+      <button type="button" class="btn" id="bevPause" onclick="bevaegelsePause()">${pauset ? "Fortsæt" : "Pause"}</button>
+      <button type="button" class="btn secondary" id="bevSpring" onclick="bevaegelseSpring()">Spring over</button>
+      <button type="button" class="btn secondary" id="bevStop" onclick="bevaegelseStop()">Stop</button>
+    </div>`;
+}
+function bevaegelseTik(){
+  if(!bevKoersel || bevKoersel.faerdig) return;
+  const st = bevaegelseStatus(bevaegelseGaaet());
+  if(st.faerdig) return bevaegelseFaerdig();
+  if(st.nr !== bevKoersel.nr){
+    const foerste = bevKoersel.nr < 0;
+    bevKoersel.nr = st.nr;
+    const fokus = document.activeElement && document.activeElement.id;
+    bevaegelseTegn();
+    if(fokus) document.getElementById(fokus)?.focus();
+    if(!foerste) bevaegelseVibrer(st.trin.type === "pause" ? [120, 80, 120] : [350]);
+    return;
+  }
+  // Kun tallene skrives om mellem skiftene.
+  const ur = document.getElementById("bevUr"), ialt = document.getElementById("bevIalt");
+  const s = String(Math.max(0, Math.ceil(st.igen))), i = bevaegelseUr(st.ialtIgen);
+  if(ur && ur.textContent !== s) ur.textContent = s;
+  if(ialt && ialt.textContent !== i) ialt.textContent = i;
+}
+function startBevaegelse(){
+  if(!currentUser) return;
+  if(bevKoersel) return;
+  bevFokusFoer = document.activeElement;
+  bevKoersel = {fra: Date.now(), pauseVed: null, nr: -1, faerdig: false, uret: null};
+  bevaegelseBag().classList.remove("hidden");
+  bevaegelseTik();
+  bevKoersel.uret = setInterval(bevaegelseTik, 250);
+  bevaegelseHoldVaagen();
+  document.getElementById("bevPause")?.focus();
+}
+function bevaegelsePause(){
+  if(!bevKoersel || bevKoersel.faerdig) return;
+  const nu = Date.now();
+  if(bevKoersel.pauseVed === null) bevKoersel.pauseVed = nu;
+  else { bevKoersel.fra += nu - bevKoersel.pauseVed; bevKoersel.pauseVed = null; }
+  bevaegelseTegn();
+  document.getElementById("bevPause")?.focus();
+}
+function bevaegelseSpring(){
+  if(!bevKoersel || bevKoersel.faerdig) return;
+  const st = bevaegelseStatus(bevaegelseGaaet());
+  if(st.faerdig) return bevaegelseFaerdig();
+  const til = (st.trin.start + st.trin.sek) * 1000;
+  bevKoersel.fra = (bevKoersel.pauseVed !== null ? bevKoersel.pauseVed : Date.now()) - til;
+  bevaegelseTik();
+}
+function bevaegelseFaerdig(){
+  if(!bevKoersel) return;
+  clearInterval(bevKoersel.uret);
+  bevKoersel.faerdig = true;
+  bevaegelseSlipVaagen();
+  bevaegelseVibrer([200, 100, 200, 100, 400]);
+  bevaegelseTegn();
+}
+function bevaegelseStop(){
+  if(!bevKoersel) return;
+  clearInterval(bevKoersel.uret);
+  bevKoersel = null;
+  bevaegelseSlipVaagen();
+  const bag = document.getElementById("bevKoersel");
+  if(bag){ bag.classList.add("hidden"); bag.innerHTML = ""; }
+  const f = bevFokusFoer; bevFokusFoer = null;
+  if(f && f.isConnected && f.focus) f.focus();
+}
+
+// ---------------------------------------------------------------------------
 // DIALOGER
 // Appens egne beskeder, spoergsmaal og indtastninger i stedet for browserens
 // alert/confirm/prompt. Browserens bokse kan ikke styles, viser sidens adresse som
@@ -6291,7 +6694,7 @@ function renderAll(tving){
   if(!tving && uiOptaget()){ renderVenter = true; return; }
   renderVenter = false;
   const husket = huskFelter();
-  renderYearOptions(); renderPlayers(); renderSelects(); renderTracking(); renderOverview(); renderStreakOverview(); renderAdmin(); renderPlayerProfile(); renderReview(); renderTraining(); renderChallenges(); renderLeaderboard(); renderChallengeBadge(); renderDeletionRequests(); renderJuggle(); renderFootwork();
+  renderYearOptions(); renderPlayers(); renderSelects(); renderTracking(); renderOverview(); renderStreakOverview(); renderAdmin(); renderPlayerProfile(); renderReview(); renderTraining(); renderChallenges(); renderLeaderboard(); renderChallengeBadge(); renderDeletionRequests(); renderJuggle(); renderFootwork(); renderBevaegelse();
   gendanFelter(husket);
 }
 // Indhenter en udsat optegning, saa snart brugeren har sluppet feltet. De 600 ms er der,
@@ -6303,7 +6706,7 @@ setInterval(()=>{ if(renderVenter && !uiOptaget() && Date.now() - sidsteBeroerin
 renderExerciseInfo();
 function forceReload(){ location.reload(); }
 
-Object.assign(window,{startSeSomSpiller,stopSeSomSpiller,visGuideVideo,lukGuideVideo,vaelgGuideVideo,uploadGuideVideo,deleteGuideVideo,login,logout,resetPassword,showPage,openPrivacy,closePrivacy,acceptPrivacy,saveNote,registerJuggle,undoJuggle,undoJuggleTrick,correctJuggle,correctJuggleTrick,registerFootwork,setFootworkDay,requestFootworkJoker,cancelFootworkJoker,decideFootworkJoker,clearFootworkJoker,correctFootwork,correctFootworkDay,resetFootworkDay,requestOwnDeletion,cancelOwnDeletionRequest,declineDeletionRequest,addPlayer,deletePlayer,renderTracking,renderOverview,renderStreakOverview,renderGuideLevels,toggleYearTalentmaerke,selectStep,togglePassed,editCoach,saveCoachAccess,cancelCoachEdit,forceReload,migrateOldPlayers,openPlayerProfile,selectProfileForTracking,exportBackupJson,downloadBackupJson,exportBackupCsv,createCoachFromAdmin,migrateYearsToBirthYears,setPlayerListFilter,addAdminYear,toggleAdminYear,createPlayerLoginFromAdmin,changeOwnPassword,changeForcedPassword,submitTraining,createChallenge,respondChallenge,submitChallengeVideo,reviewSubmission,renderLeaderboard,setLeaderboardPeriod,setLeaderboardScope,rebuildClubRanking,moveNotesOffPlayers,setPlayerGender,setChallengeCreateType,fillFreestylePreset,judgeFreestyleChallenge,toggleMedalHandedOver,markSubmissionViewed,deleteViewedSubmissionVideo,deleteUserAccess,toggleUserActive,syncPlayerLoginFlags});
+Object.assign(window,{startSeSomSpiller,stopSeSomSpiller,visGuideVideo,lukGuideVideo,vaelgGuideVideo,uploadGuideVideo,deleteGuideVideo,login,logout,resetPassword,showPage,openPrivacy,closePrivacy,acceptPrivacy,saveNote,registerJuggle,undoJuggle,undoJuggleTrick,correctJuggle,correctJuggleTrick,registerFootwork,setFootworkDay,requestFootworkJoker,cancelFootworkJoker,decideFootworkJoker,clearFootworkJoker,correctFootwork,correctFootworkDay,resetFootworkDay,requestOwnDeletion,cancelOwnDeletionRequest,declineDeletionRequest,addPlayer,deletePlayer,renderTracking,renderOverview,renderStreakOverview,renderGuideLevels,toggleYearTalentmaerke,toggleYearBevaegelse,startBevaegelse,bevaegelsePause,bevaegelseSpring,bevaegelseStop,selectStep,togglePassed,editCoach,saveCoachAccess,cancelCoachEdit,forceReload,migrateOldPlayers,openPlayerProfile,selectProfileForTracking,exportBackupJson,downloadBackupJson,exportBackupCsv,createCoachFromAdmin,migrateYearsToBirthYears,setPlayerListFilter,addAdminYear,toggleAdminYear,createPlayerLoginFromAdmin,changeOwnPassword,changeForcedPassword,submitTraining,createChallenge,respondChallenge,submitChallengeVideo,reviewSubmission,renderLeaderboard,setLeaderboardPeriod,setLeaderboardScope,rebuildClubRanking,moveNotesOffPlayers,setPlayerGender,setChallengeCreateType,fillFreestylePreset,judgeFreestyleChallenge,toggleMedalHandedOver,markSubmissionViewed,deleteViewedSubmissionVideo,deleteUserAccess,toggleUserActive,syncPlayerLoginFlags});
 </script>
 </body>
 </html>
