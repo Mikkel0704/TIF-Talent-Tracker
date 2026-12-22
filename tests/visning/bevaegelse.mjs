@@ -3,7 +3,8 @@
 // (clubConfig/modules.bevaegelse.{aar} = true). Testen ser, hvem der faar fanen (spiller,
 // traener, admin, Se som spiller), at admin skriver true og deleteField, at en aargang, der
 // slaas fra, mens barnet staar paa siden, flytter barnet, at programmets ur foelger vaeguret
-// (et falsk ur) - og at INTET skrives i databasen, mens programmet koerer.
+// (et falsk ur), at "Færdig" paa en runde med gentagelser starter pausen, begge programmer
+// (Kort og Fuld) - og at INTET skrives i databasen, mens programmet koerer.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -82,7 +83,8 @@ async function aabn(uid, moduler, valg = {}){
   // Programmets skaerm, som den staar.
   const ur = () => page.evaluate(() => { const g = id => document.getElementById(id)?.textContent.trim() ?? null; const bag = document.getElementById("bevKoersel");
     return { aaben: !!bag && !bag.classList.contains("hidden"), tilstand: g("bevTilstand"), navn: g("bevNavn"), runde: g("bevRunde"), ur: g("bevUr"),
-      ialt: g("bevIalt"), naeste: g("bevNaeste"), pause: g("bevPause"), tekst: g("bevTekst"), klasse: bag?.className || "" }; });
+      ialt: g("bevIalt"), naeste: g("bevNaeste"), pause: g("bevPause"), tekst: g("bevTekst"), klasse: bag?.className || "",
+      faerdigKnap: !!document.getElementById("bevFaerdig"), urKlasse: document.getElementById("bevUr")?.className || "" }; });
   return { page, fejl, nativ: () => nativ, faner, side, gaaTil, tekst, dialog, svar, skrivninger, ur, luk: () => ctx.close() };
 }
 // Serveren aendrer indstillingen (som naar admin trykker paa en anden telefon).
@@ -120,9 +122,20 @@ await a.gaaTil("bevaegelse");
 t("siden åbner", ens(await a.side(), ["bevaegelse"]));
 const sideTekst = await a.tekst("#bevaegelse");
 const oevelser = await a.page.evaluate(() => [...document.querySelectorAll("#bevaegelseArea .ladderrow b")].map(b => b.textContent));
-t("alle syv øvelser står i rækkefølge", ens(oevelser, ["Pogos", "Skips", "Skaters", "Broad jumps", "Straight bound", "Drop jumps", "Sprints"]), oevelser);
+t("alle syv øvelser står i programmets rækkefølge", ens(oevelser, ["Hopsaløb", "Sprint", "Fjederhop", "Skøjtehop", "Løbespring", "Længdehop", "Hop ned og op"]), oevelser);
 t("hver øvelse har et Husk", (sideTekst.match(/Husk: /g) || []).length === 7);
-t("tidslinjen står på siden: 0:00 Opvarmning … 9:00 Sprints, 10:00 Færdig", /0:00\s+Opvarmning\s+1:00\s+Pogos\s+2:20\s+Skips\s+3:40\s+Skaters\s+5:00\s+Broad jumps\s+6:20\s+Straight bound\s+7:40\s+Drop jumps\s+9:00\s+Sprints\s+10:00\s+Færdig/.test(sideTekst));
+const valg = await a.page.evaluate(() => [...document.querySelectorAll("#bevaegelseProgramArea button")].map(b => ({ id: b.id, tekst: b.innerText.replace(/\s+/g, " ").trim() })));
+t("startskærmen: vælg Kort eller Fuld med minutter, runder, sprint og store spring",
+  ens(valg, [{ id: "bevStart-kort", tekst: "▶ Kort ca. 19 min · 2 runder · 3 sprint · 60 store spring" }, { id: "bevStart-fuld", tekst: "▶ Fuld ca. 26 min · 3 runder · 4 sprint · 90 store spring" }]), valg);
+t("vejledningen: højst 2 gange om ugen med hviledag, start med Kort, Fuld efter ca. 4 uger, de yngste på Kort, hold pauserne",
+  /Højst 2 gange om ugen - med mindst én hviledag imellem/.test(sideTekst) && /Start med Kort\. Gå til Fuld efter ca\. 4 uger, når dine landinger er bløde og sikre/.test(sideTekst)
+  && /De yngste spillere bliver på Kort/.test(sideTekst) && /Hold pauserne\. Du bliver hurtigere af at løbe og springe frisk - ikke træt/.test(sideTekst));
+t("kortene: Skøjtehop '5 til hver side', Kort 2 · Fuld 3 runder, 45 sek. pause; Fjederhop '20 sek.'; Sprint Kort 3 · Fuld 4", await a.page.evaluate(() => {
+  const r = n => [...document.querySelectorAll("#bevaegelseArea .ladderrow")].find(x => x.querySelector("b").textContent === n)?.innerText.replace(/\s+/g, " ") || "";
+  return /5 til hver side/.test(r("Skøjtehop")) && /Kort 2 · Fuld 3 runder · 45 sek\. pause/.test(r("Skøjtehop")) && /20 sek\./.test(r("Fjederhop")) && /Stop før tid/.test(r("Fjederhop"))
+    && /Kort 3 · Fuld 4 sprint · 90 sek\. pause/.test(r("Sprint")); }));
+t("intet om 10 minutter eller 20 sekunders pause", !/10 minutter|20 sekunders pause/.test(sideTekst));
+t("ingen engelske øvelsesnavne på siden", !/Pogos|Skips|Skaters|Broad jumps|Straight bound|Drop jumps|Sprints/.test(sideTekst));
 t("sikkerheden: græs eller blødt underlag, lavt trin, stop hvis det gør ondt, ca. 15 meter",
   /græs eller et andet blødt underlag/.test(sideTekst) && /lavt trin/.test(sideTekst) && /Gør det ondt, så stop/.test(sideTekst) && /15 meter plads/.test(sideTekst));
 t("siden nævner ingen point", !/point/i.test(sideTekst));
@@ -132,12 +145,12 @@ await a.page.screenshot({ path: new URL("./bevaegelse-side.png", import.meta.url
 console.log("\nInstruktionsvideoen (plads b_a)");
 const knapper = await a.page.evaluate(() => [...document.querySelectorAll("#bevaegelseArea .ladderrow")].map(r => ({ navn: r.querySelector("b").textContent,
   video: [...r.querySelectorAll("button.videoknap")].map(b => b.getAttribute("onclick")) })));
-t("Pogos har knappen \"▶ Se video\" - samme knap som fodteknikken (visGuideVideo('b_a'))", ens(knapper[0], { navn: "Pogos", video: ["visGuideVideo('b_a')"] }), knapper[0]);
-t("øvelserne uden video viser ingen knap", knapper.slice(1).every(k => k.video.length === 0), knapper);
+t("Fjederhop har knappen \"▶ Se video\" - samme knap som fodteknikken (visGuideVideo('b_a'))", ens(knapper.find(k => k.navn === "Fjederhop"), { navn: "Fjederhop", video: ["visGuideVideo('b_a')"] }), knapper);
+t("øvelserne uden video viser ingen knap", knapper.filter(k => k.navn !== "Fjederhop").every(k => k.video.length === 0), knapper);
 await a.page.click('#bevaegelseArea button.videoknap');
 await a.page.waitForTimeout(150);
-t("afspilleren åbner med titlen Pogos og videoens adresse", await a.page.evaluate(v => { const b = document.getElementById("guideVideoBag");
-  return !!b && !b.classList.contains("hidden") && document.getElementById("guideVideoTitel").textContent === "Pogos" && document.getElementById("guideVideoEl").getAttribute("src") === v; }, VIDEO));
+t("afspilleren åbner med titlen Fjederhop og videoens adresse", await a.page.evaluate(v => { const b = document.getElementById("guideVideoBag");
+  return !!b && !b.classList.contains("hidden") && document.getElementById("guideVideoTitel").textContent === "Fjederhop" && document.getElementById("guideVideoEl").getAttribute("src") === v; }, VIDEO));
 await a.page.click("#guideVideoLuk"); await a.page.waitForTimeout(100);
 
 await a.gaaTil("guide");
@@ -147,7 +160,7 @@ t("afsnittet nævner ingen point", !/point/i.test((/"Bevægelse":[^\n]*/.exec(gu
 
 console.log("\nÅrgangen slås fra, mens barnet står på siden");
 await a.gaaTil("bevaegelse");
-await a.page.click("#bevaegelseStart"); await a.page.waitForTimeout(150);
+await a.page.click("#bevStart-fuld"); await a.page.waitForTimeout(150);
 t("programmet kører", (await a.ur()).aaben);
 await serverSaetter(a, { bevaegelse: { "2017": false } });
 await a.page.waitForTimeout(300);
@@ -175,7 +188,7 @@ await a.luk();
 a = await aabn("tr", TIL);
 t("træner med 2016 og 2017: fanen, fordi én af årgangene har det", (await a.faner()).includes("bevaegelse"));
 await a.gaaTil("bevaegelse");
-t("og træneren ser øvelserne", /Pogos[\s\S]*Sprints/.test(await a.tekst("#bevaegelseArea")));
+t("og træneren ser øvelserne", /Hopsaløb[\s\S]*Hop ned og op/.test(await a.tekst("#bevaegelseArea")));
 t("ingen JS-fejl", a.fejl.length === 0, a.fejl);
 await a.luk();
 
@@ -228,10 +241,10 @@ const grupper = await a.page.evaluate(() => { const ud = {}; let g = null;
   for (const e of document.querySelectorAll("#guideVideoAdminArea .phasehead, #guideVideoAdminArea .coachrow")) {
     if (e.classList.contains("phasehead")) { g = e.textContent.trim(); ud[g] = []; } else ud[g].push({ navn: e.querySelector("b").textContent, status: e.querySelector(".small").textContent, knapper: [...e.querySelectorAll("button")].map(b => b.textContent) }); }
   return ud; });
-t("gruppen Bevægelse har de syv øvelser", ens((grupper["Bevægelse"] || []).map(x => x.navn), ["Pogos", "Skips", "Skaters", "Broad jumps", "Straight bound", "Drop jumps", "Sprints"]), Object.keys(grupper));
-t("Pogos har sin video (Se, Udskift, Slet), Skips har ingen (Læg op)", ens(grupper["Bevægelse"]?.[0]?.knapper, ["Se", "Udskift", "Slet"]) && ens(grupper["Bevægelse"]?.[1]?.knapper, ["Læg op"]));
-t("pladserne hedder b_a … b_g", await a.page.evaluate(() => [...document.querySelectorAll("#guideVideoAdminArea button")].map(b => b.getAttribute("onclick")).filter(x => /'b_/.test(x)).map(x => /'(b_.)'/.exec(x)[1])
-  .filter((x, i, l) => l.indexOf(x) === i).join(",")) === "b_a,b_b,b_c,b_d,b_e,b_f,b_g");
+t("gruppen Bevægelse har de syv øvelser", ens((grupper["Bevægelse"] || []).map(x => x.navn), ["Hopsaløb", "Sprint", "Fjederhop", "Skøjtehop", "Løbespring", "Længdehop", "Hop ned og op"]), Object.keys(grupper));
+t("Fjederhop har sin video (Se, Udskift, Slet), Hopsaløb har ingen (Læg op)", ens(grupper["Bevægelse"]?.[2]?.knapper, ["Se", "Udskift", "Slet"]) && ens(grupper["Bevægelse"]?.[0]?.knapper, ["Læg op"]));
+t("pladserne hedder b_ + koden, i programmets rækkefølge", await a.page.evaluate(() => [...document.querySelectorAll("#guideVideoAdminArea button")].map(b => b.getAttribute("onclick")).filter(x => /'b_/.test(x)).map(x => /'(b_.)'/.exec(x)[1])
+  .filter((x, i, l) => l.indexOf(x) === i).join(",")) === "b_b,b_g,b_a,b_c,b_e,b_d,b_f");
 await a.luk();
 
 // ------------------------------------------------------------------ Se som spiller
@@ -245,9 +258,9 @@ await a.page.selectOption("#seSomSpillerValg", "p1");
 await a.page.click('#adminSeSomSpiller button:has-text("Vis som spiller")'); await a.page.waitForTimeout(250);
 t("Ida (2017, slået til): Fodteknik, Jonglering, Bevægelse og Rangliste", ens(await a.faner(), ["footwork", "juggle", "bevaegelse", "leaderboard"]), await a.faner());
 await a.gaaTil("bevaegelse");
-t("siden Bevægelse vises i visningen", ens(await a.side(), ["bevaegelse"]) && /Pogos[\s\S]*Sprints/.test(await a.tekst("#bevaegelseArea")));
-t("Start program og Se video er ikke slået fra (de skriver intet)", await a.page.evaluate(() => !document.getElementById("bevaegelseStart").disabled && [...document.querySelectorAll("#bevaegelseArea button")].every(b => !b.disabled)));
-await a.page.click("#bevaegelseStart"); await a.page.waitForTimeout(150);
+t("siden Bevægelse vises i visningen", ens(await a.side(), ["bevaegelse"]) && /Hopsaløb[\s\S]*Hop ned og op/.test(await a.tekst("#bevaegelseArea")));
+t("Kort, Fuld og Se video er ikke slået fra (de skriver intet)", await a.page.evaluate(() => [...document.querySelectorAll("#bevaegelseProgramArea button, #bevaegelseArea button")].every(b => !b.disabled)));
+await a.page.click("#bevStart-kort"); await a.page.waitForTimeout(150);
 t("programmet kan køres i visningen", (await a.ur()).aaben && (await a.ur()).navn === "Opvarmning");
 await a.page.click("#bevStop"); await a.page.waitForTimeout(100);
 await a.page.evaluate(() => { window.toggleYearBevaegelse("2017"); }); await a.page.waitForTimeout(150);
@@ -270,48 +283,58 @@ t("ingen JS-fejl", a.fejl.length === 0, a.fejl);
 await a.luk();
 
 // ------------------------------------------------------------------ programmets ur
-console.log("\nProgrammet med et falsk ur");
+const skud = async (a, navn) => a.page.screenshot({ path: new URL(`./bevaegelse-${navn}.png`, import.meta.url).pathname, animations: "disabled" });
+// Trykker sig igennem resten: Færdig paa gentagelser, Spring over paa alt andet.
+async function gennem(a, til = () => false){
+  for (let i = 0; i < 80; i++) {
+    const u = await a.ur();
+    if (!u.aaben || u.tilstand === "Færdig!" || til(u)) return u;
+    await a.page.click(u.faerdigKnap ? "#bevFaerdig" : "#bevSpring");
+  }
+  return a.ur();
+}
+console.log("\nKort med et falsk ur");
 a = await aabn("s17", TIL, { ur: true });
 await a.gaaTil("bevaegelse");
+await skud(a, "start");
 await a.page.clock.pauseAt(new Date("2026-12-10T12:05:00+01:00"));
 const foerProgram = await a.skrivninger();
-await a.page.click("#bevaegelseStart");
+await a.page.click("#bevStart-kort");
 let u = await a.ur();
-t("Start: Kør! · Opvarmning · 60 · 10:00 tilbage · næste Pogos", u.aaben && u.tilstand === "Kør!" && u.navn === "Opvarmning" && u.ur === "60" && u.ialt === "10:00" && /Pogos/.test(u.naeste) && /Let løb på stedet/.test(u.tekst), u);
+t("Start: Kør! · Opvarmning · 120 · ca. 19 min tilbage · næste Hopsaløb", u.aaben && u.tilstand === "Kør!" && u.navn === "Opvarmning" && u.ur === "120" && u.ialt === "ca. 19 min" && /Hopsaløb/.test(u.naeste) && /Let løb på stedet/.test(u.tekst), u);
+t("et tidsstyret trin har Pause - ingen Færdig-knap", u.pause === "Pause" && !u.faerdigKnap);
 t("skærmen holdes vågen (Wake Lock 'screen')", await a.page.evaluate(() => window.__laas.bedt === 1 && window.__laas.type === "screen"));
 t("ingen vibration ved start", await a.page.evaluate(() => window.__vib.length === 0));
-await a.page.clock.runFor(30000);
+await a.page.clock.runFor(60000);
 u = await a.ur();
-t("efter 30 s: 30 tilbage af opvarmningen, 9:30 i alt", u.ur === "30" && u.ialt === "9:30" && u.navn === "Opvarmning", u);
-await a.page.clock.runFor(30000);
+t("efter 60 s: 60 tilbage af opvarmningen", u.ur === "60" && u.navn === "Opvarmning", u);
+await a.page.clock.runFor(60000);
 u = await a.ur();
-t("1:00: Kør! · Pogos · Runde 1/2 · 20 · næste Skips", u.tilstand === "Kør!" && u.navn === "Pogos" && u.runde === "Runde 1/2" && u.ur === "20" && /Skips/.test(u.naeste) && /^Husk: /.test(u.tekst), u);
+t("2:00 går den selv videre: Kør! · Hopsaløb · Runde 1/2 · 20 · næste Sprint", u.tilstand === "Kør!" && u.navn === "Hopsaløb" && u.runde === "Runde 1/2" && u.ur === "20" && /Sprint/.test(u.naeste) && /^Husk: /.test(u.tekst), u);
 t("og telefonen vibrerer ved skiftet", await a.page.evaluate(() => JSON.stringify(window.__vib)) === "[[350]]");
 await a.page.clock.runFor(20000);
 u = await a.ur();
-t("1:20: Pause · Pogos · Runde 1/2 · næste runde Pogos 2/2", u.tilstand === "Pause" && u.navn === "Pogos" && u.runde === "Runde 1/2" && u.ur === "20" && /Næste runde: Pogos 2\/2/.test(u.tekst) && /pause/.test(u.klasse), u);
+t("efter 20 s: Pause 30 · Runde 1/2 klaret · næste Hopsaløb 2/2", u.tilstand === "Pause" && u.navn === "Hopsaløb" && u.runde === "Runde 1/2 klaret" && u.ur === "30" && /Næste: Hopsaløb 2\/2/.test(u.tekst) && /pause/.test(u.klasse), u);
 t("pausen vibrerer anderledes", await a.page.evaluate(() => JSON.stringify(window.__vib.at(-1))) === "[120,80,120]");
 await a.page.clock.runFor(5000);
 await a.page.click("#bevPause");
 u = await a.ur();
-t("Pause-knappen: 'På pause', knappen hedder Fortsæt, 15 tilbage", u.tilstand === "På pause" && u.pause === "Fortsæt" && u.ur === "15", u);
+t("Pause-knappen: 'På pause', knappen hedder Fortsæt, 25 tilbage", u.tilstand === "På pause" && u.pause === "Fortsæt" && u.ur === "25", u);
 await a.page.clock.runFor(90000);
-u = await a.ur();
-t("90 s på pause: uret står stille", u.ur === "15" && u.ialt === "8:35", u);
+t("90 s på pause: uret står stille", (await a.ur()).ur === "25");
 await a.page.click("#bevPause");
 await a.page.clock.runFor(5000);
 u = await a.ur();
-t("Fortsæt: uret går videre fra 15 (nu 10)", u.ur === "10" && u.tilstand === "Pause" && u.pause === "Pause", u);
+t("Fortsæt: uret går videre fra 25 (nu 20)", u.ur === "20" && u.tilstand === "Pause" && u.pause === "Pause", u);
+await a.page.clock.runFor(20000);
+u = await a.ur();
+t("Hopsaløb runde 2/2", u.navn === "Hopsaløb" && u.runde === "Runde 2/2" && u.tilstand === "Kør!", u);
+await a.page.clock.runFor(20000);
+u = await a.ur();
+t("pausen efter sidste runde viser næste øvelse: Gør klar til Sprint", u.tilstand === "Pause" && /Gør klar til Sprint/.test(u.tekst) && /Sprint/.test(u.naeste), u);
+// Vaeguret: telefonen sover i 100 s. Kun Date.now flyttes - ingen timere naar at koere. Pausen
+// (30 s) er forbi, og programmet staar ved sprinten, som venter paa barnet - ikke laengere.
 const vibFoer = await a.page.evaluate(() => window.__vib.length);
-await a.page.click("#bevSpring");
-u = await a.ur();
-t("Spring over: Pogos runde 2/2, Kør!, 20", u.navn === "Pogos" && u.runde === "Runde 2/2" && u.tilstand === "Kør!" && u.ur === "20", u);
-t("og det vibrerer ved skiftet", await a.page.evaluate(n => window.__vib.length === n + 1, vibFoer));
-await a.page.click("#bevSpring"); await a.page.click("#bevSpring");
-u = await a.ur();
-t("to gange mere: Skips runde 1/2 - næste Skaters", u.navn === "Skips" && u.runde === "Runde 1/2" && /Skaters/.test(u.naeste), u);
-// Vaeguret: telefonen sover i 100 s. Kun Date.now flyttes - ingen timere naar at koere,
-// foer ét tik bagefter. Uret skal staa, hvor tiden siger, ikke hvor mange tik der kom.
 await a.page.evaluate(() => { window.__synlig = "hidden"; document.dispatchEvent(new Event("visibilitychange")); });
 t("skjules siden, slippes Wake Lock", await a.page.evaluate(() => window.__laas.sluppet === 1));
 const nuMs = await a.page.evaluate(() => Date.now());
@@ -319,20 +342,42 @@ await a.page.clock.setSystemTime(nuMs + 100000);
 await a.page.evaluate(() => { window.__synlig = "visible"; document.dispatchEvent(new Event("visibilitychange")); });
 await a.page.waitForTimeout(50);
 u = await a.ur();
-// Skips startede ved 2:20; 100 s senere er 4:00 = Skaters runde 1/2, pause (3:40 + 20 s), 20 tilbage.
-t("efter 100 s i lommen: Skaters, pause efter runde 1, 20 tilbage, 6:00 i alt", u.navn === "Skaters" && u.tilstand === "Pause" && u.runde === "Runde 1/2" && u.ur === "20" && u.ialt === "6:00", u);
+t("100 s i lommen: sprint 1/3 venter - stort mål, ingen nedtælling", u.navn === "Sprint" && u.runde === "Runde 1/3" && u.ur === "Sprint 15 meter" && /bevmaal/.test(u.urKlasse) && u.tilstand === "Kør!", u);
+t("trinnet med gentagelser har en stor Færdig-knap og ingen Pause", u.faerdigKnap && u.pause === null, u);
 t("vises siden igen, tages Wake Lock igen", await a.page.evaluate(() => window.__laas.bedt === 2));
-t("uret tikker ikke igen: én vibration for spring i lommen, ikke én pr. trin", await a.page.evaluate(n => window.__vib.length === n + 4, vibFoer));
-await a.page.clock.runFor(300000);   // 4:00 -> 9:00
+t("én vibration for springet i lommen", await a.page.evaluate(n => window.__vib.length === n + 1, vibFoer));
+t("tilbage er et skøn: 'ca. N min'", /^ca\. \d+ min$/.test(u.ialt), u.ialt);
+await a.page.clock.runFor(60000);
 u = await a.ur();
-t("9:00: Kør! · Sprints · Sprint 1/3 · 20 · næste Færdig", u.navn === "Sprints" && u.runde === "Sprint 1/3" && u.tilstand === "Kør!" && u.ur === "20" && /Færdig/.test(u.naeste) && /15 meter/.test(u.tekst), u);
-await a.page.clock.runFor(40000);
+t("et minut senere: sprinten venter stadig", u.runde === "Runde 1/3" && u.ur === "Sprint 15 meter", u);
+await a.page.click("#bevFaerdig");
 u = await a.ur();
-t("9:40: Sprint 3/3", u.runde === "Sprint 3/3" && u.ialt === "0:20", u);
-await a.page.clock.runFor(20000);
+t("Færdig starter pausen: Pause · 90 · Runde 1/3 klaret · gå roligt tilbage", u.tilstand === "Pause" && u.ur === "90" && u.runde === "Runde 1/3 klaret" && /gå roligt tilbage/.test(u.tekst), u);
+await skud(a, "pause");
+await a.page.click("#bevSpring");
 u = await a.ur();
-t("10:00: Færdig-skærmen", u.aaben && u.tilstand === "Færdig!" && /faerdig/.test(u.klasse) && /alle 7 øvelser på 10 minutter/.test(u.tekst || await a.tekst("#bevKoersel")), u);
+t("Spring over i pausen: Runde 2/3", u.runde === "Runde 2/3" && u.faerdigKnap, u);
+await a.page.click("#bevFaerdig");
+await a.page.clock.runFor(90000);
+u = await a.ur();
+t("pausen går selv videre efter 90 s: Runde 3/3", u.runde === "Runde 3/3", u);
+await a.page.click("#bevFaerdig");
+await a.page.clock.runFor(90000);
+u = await a.ur();
+t("efter sidste sprint og pause: Fjederhop på tid - 20 s, ingen Færdig-knap", u.navn === "Fjederhop" && u.runde === "Runde 1/2" && u.ur === "20" && !u.faerdigKnap && u.pause === "Pause", u);
+await a.page.clock.runFor(20000 + 45000 + 20000 + 45000);
+u = await a.ur();
+t("Fjederhop kører selv igennem: Skøjtehop 1/2 · 5 til hver side", u.navn === "Skøjtehop" && u.runde === "Runde 1/2" && u.ur === "5 til hver side" && u.faerdigKnap, u);
+await skud(a, "gentagelser");
+t("ingen vandret scroll med uret åbent", await a.page.evaluate(() => document.documentElement.scrollWidth <= 390));
+u = await gennem(a, x => x.navn === "Hop ned og op" && x.runde === "Runde 2/2");
+t("sidste trin: Hop ned og op 2/2 · 5 hop fra et lavt trin · næste Færdig", u.ur === "5 hop fra et lavt trin" && /Færdig/.test(u.naeste), u);
+await a.page.click("#bevFaerdig");
+u = await a.ur();
+t("ingen pause efter det allersidste: Færdig-skærmen med det samme", u.aaben && u.tilstand === "Færdig!" && /faerdig/.test(u.klasse), u);
+t("Færdig-skærmen siger 3 sprint og 60 store spring", /3 sprint og 60 store spring/.test(u.tekst), u.tekst);
 t("færdig vibrerer og slipper Wake Lock", await a.page.evaluate(() => JSON.stringify(window.__vib.at(-1)) === "[200,100,200,100,400]" && window.__laas.sluppet === 2));
+await skud(a, "faerdig");
 const vibFaerdig = await a.page.evaluate(() => window.__vib.length);
 await a.page.clock.runFor(60000);
 t("uret er stoppet: ingen nye vibrationer efter færdig", await a.page.evaluate(() => window.__vib.length) === vibFaerdig && (await a.ur()).tilstand === "Færdig!");
@@ -340,19 +385,36 @@ await a.page.click("#bevLuk");
 t("Luk: skærmen er væk, siden er der stadig", !(await a.ur()).aaben && ens(await a.side(), ["bevaegelse"]));
 t("hele programmet: INGEN skrivning i databasen", (await a.skrivninger()) === foerProgram, (await a.skrivninger()).slice(0, 300));
 
+console.log("\nFuld");
+await a.page.click("#bevStart-fuld");
+u = await a.ur();
+t("Fuld starter med opvarmningen og ca. 26 min", u.navn === "Opvarmning" && u.ialt === "ca. 26 min" && /Fuld/.test(await a.tekst("#bevKoersel .bevtop")), u);
+const set = [];
+for (let i = 0; i < 120; i++) {
+  const x = await a.ur();
+  if (x.tilstand === "Færdig!") break;
+  if (x.tilstand !== "Pause") set.push(x.navn + " " + x.runde);
+  await a.page.click(x.faerdigKnap ? "#bevFaerdig" : "#bevSpring");
+}
+t("Fuld: 3 runder af hver øvelse og 4 sprint", ["Hopsaløb", "Fjederhop", "Skøjtehop", "Løbespring", "Længdehop", "Hop ned og op"].every(n => set.includes(n + " Runde 3/3") && !set.some(s => s.startsWith(n + " Runde 4")))
+  && set.includes("Sprint Runde 4/4"), set);
+t("ingen pause efter sidste hop: det sidste er Hop ned og op 3/3", set.at(-1) === "Hop ned og op Runde 3/3", set.at(-1));
+t("Færdig-skærmen siger 4 sprint og 90 store spring", /4 sprint og 90 store spring/.test((await a.ur()).tekst));
+await a.page.click("#bevLuk");
+t("Fuld: INGEN skrivning i databasen", (await a.skrivninger()) === foerProgram);
+
 console.log("\nStop midt i");
-await a.page.click("#bevaegelseStart");
-await a.page.clock.runFor(70000);
-t("i gang igen: Pogos", (await a.ur()).navn === "Pogos");
+await a.page.click("#bevStart-kort");
+await a.page.clock.runFor(130000);
+t("i gang igen: Hopsaløb", (await a.ur()).navn === "Hopsaløb");
+const laas = await a.page.evaluate(() => ({ ...window.__laas }));
 await a.page.click("#bevStop");
-t("Stop lukker skærmen og slipper Wake Lock", !(await a.ur()).aaben && await a.page.evaluate(() => window.__laas.bedt === 3 && window.__laas.sluppet === 3));
+t("Stop lukker skærmen og slipper Wake Lock", !(await a.ur()).aaben && await a.page.evaluate(l => window.__laas.sluppet === l.sluppet + 1 && window.__laas.bedt === l.bedt, laas));
 const vibStop = await a.page.evaluate(() => window.__vib.length);
 await a.page.clock.runFor(120000);
 t("og uret er stoppet", await a.page.evaluate(() => window.__vib.length) === vibStop && !(await a.ur()).aaben);
-await a.page.click("#bevaegelseStart");
-t("et nyt program starter forfra", (await a.ur()).navn === "Opvarmning" && (await a.ur()).ur === "60");
-await a.page.screenshot({ path: new URL("./bevaegelse-ur.png", import.meta.url).pathname, animations: "disabled" });
-t("ingen vandret scroll med uret åbent", await a.page.evaluate(() => document.documentElement.scrollWidth <= 390));
+await a.page.click("#bevStart-kort");
+t("et nyt program starter forfra", (await a.ur()).navn === "Opvarmning" && (await a.ur()).ur === "120");
 await a.page.click("#bevStop");
 t("stadig ingen skrivning", (await a.skrivninger()) === foerProgram);
 t("browserens egne bokse blev aldrig brugt", a.nativ() === 0);
@@ -363,10 +425,10 @@ console.log("\nEn browser uden vibration og Wake Lock");
 a = await aabn("s17", TIL, { ur: true, udenApi: true });
 await a.gaaTil("bevaegelse");
 await a.page.clock.pauseAt(new Date("2026-12-10T12:05:00+01:00"));
-await a.page.click("#bevaegelseStart");
-await a.page.clock.runFor(61000);
+await a.page.click("#bevStart-kort");
+await a.page.clock.runFor(125000);
 await a.page.evaluate(() => { window.__synlig = "hidden"; document.dispatchEvent(new Event("visibilitychange")); window.__synlig = "visible"; document.dispatchEvent(new Event("visibilitychange")); });
-await a.page.clock.runFor(600000);
+await gennem(a);
 t("programmet kører til ende uden fejl", (await a.ur()).tilstand === "Færdig!" && a.fejl.length === 0, a.fejl);
 await a.luk();
 

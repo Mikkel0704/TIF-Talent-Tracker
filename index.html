@@ -139,9 +139,16 @@
        saa en gentegning af siden aldrig roerer det. */
     .bevliste{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.45}
     .bevliste li{margin:2px 0}
-    #bevaegelseStart{display:block;width:100%;margin:12px 0 4px;font-size:17px;padding:14px}
-    .bevtid{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px;margin:6px 0 0}
-    .bevtid b{font-variant-numeric:tabular-nums}
+    .bevvalgliste{display:grid;grid-template-columns:1fr;gap:8px;margin:12px 0}
+    @media(min-width:560px){.bevvalgliste{grid-template-columns:1fr 1fr}}
+    .bevvalg{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;text-align:left;border:0;border-radius:14px;padding:13px 14px;background:var(--maroon);color:#fff;cursor:pointer}
+    .bevvalg + .bevvalg{background:var(--blue)}
+    .bevvalgnavn{font-size:18px;font-weight:800}
+    .bevvalgtal{font-size:14px;opacity:.95}
+    #bevaegelseVejledning,#bevaegelseSikkerhed{margin:0 0 10px}
+    .bevrunder{display:block;margin-top:3px;font-size:12px;color:var(--muted)}
+    .bevmaal{font-size:min(13vw,56px);font-weight:900;line-height:1.1;overflow-wrap:anywhere;padding:8px 0}
+    .bevknapper .btn.bevfaerdig{background:var(--gold);color:#3b2a00;font-size:22px;padding:18px 10px;flex-basis:100%}
     .bevhusk{display:block;margin-top:4px;color:var(--blue);font-weight:700}
     .bevbag{position:fixed;inset:0;z-index:980;background:var(--maroon);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:18px 16px;padding-bottom:max(18px,env(safe-area-inset-bottom));overflow-y:auto}
     .bevbag.pause{background:var(--blue)}
@@ -378,18 +385,26 @@
 <section id="bevaegelse" class="page hidden">
   <div class="card">
     <h2>Bevægelse</h2>
-    <p class="small">10 minutter med hop, løb og sprint. Det gør dig hurtigere og stærkere i benene og lettere på fødderne. Tryk "Start program", så viser appen øvelserne én ad gangen med et ur.</p>
+    <p class="small">Sprint, hop og spring, der gør dig hurtigere og stærkere i benene. Vælg Kort eller Fuld, så viser appen øvelserne én ad gangen. Uret siger, hvornår du skal køre, og hvornår der er pause.</p>
+    <div id="bevaegelseProgramArea" class="bevvalgliste"></div>
+    <div class="mutedbox" id="bevaegelseVejledning">
+      <b>Sådan bliver du hurtigere</b>
+      <ul class="bevliste">
+        <li>Højst 2 gange om ugen - med mindst én hviledag imellem.</li>
+        <li>Start med Kort. Gå til Fuld efter ca. 4 uger, når dine landinger er bløde og sikre.</li>
+        <li>De yngste spillere bliver på Kort.</li>
+        <li>Hold pauserne. Du bliver hurtigere af at løbe og springe frisk - ikke træt.</li>
+      </ul>
+    </div>
     <div class="mutedbox" id="bevaegelseSikkerhed">
       <b>Før I starter</b>
       <ul class="bevliste">
         <li>Træn på græs eller et andet blødt underlag.</li>
-        <li>Drop jumps kun fra et lavt trin - højst 20-30 cm, fx det nederste trappetrin. Ikke fra en kasse.</li>
+        <li>Hop ned og op kun fra et lavt trin - højst 20-30 cm, fx det nederste trappetrin. Ikke fra en kasse.</li>
         <li>Gør det ondt, så stop.</li>
-        <li>Programmet kræver ca. 15 meter plads - bedst udendørs.</li>
+        <li>I skal bruge ca. 15 meter plads til sprint og spring - bedst udendørs.</li>
       </ul>
     </div>
-    <button type="button" class="btn" id="bevaegelseStart" onclick="startBevaegelse()">▶ Start program</button>
-    <div id="bevaegelseProgramArea"></div>
     <div id="bevaegelseArea"></div>
   </div>
 </section>
@@ -431,7 +446,7 @@
       <p id="guideTalentIntro"><b>"Talentmærket":</b> Her er medaljerne. I ser øvelserne for jeres niveau, optager en kort video, hvor I udfører øvelsen, og uploader den. Træneren godkender eller afviser, og I kan følge status direkte under øvelsen. Det er den eneste del af appen, der giver bronze, sølv og guld.</p>
       <p id="guideFodteknik"><b>"Fodteknik":</b> Daglig fodteknik med øvelser i fire niveauer - Starter (2 point), Let (3), Mellem (4) og Svær (5) - og Grundtræning (5 point). En niveauøvelse tager 3 × 30 sekunder, en grundtræningsøvelse 5 minutter. Tryk + hver gang en øvelse er lavet. Samme øvelse 3 gange giver +5 i bonus, og én fra hvert niveau giver +7. Træner I mange dage i træk, kommer der en streak-bonus oveni. Nåede I det ikke en dag, kan I søge en joker, som træneren godkender - så bliver streaken ikke brudt. Der er ingen video: I registrerer selv, og træneren tager en stikprøve til træning.</p>
       <p><b>"Jonglering":</b> Jongleringsstigen. Træn jonglering derhjemme og kryds trin af, efterhånden som I når dem. Hvert trin giver 5, 10, 15 eller 20 point - jo højere oppe på stigen, jo flere - og stigen for det dårlige ben følger samme trappe. Også her er det på tillid, uden video. Stigen giver point, men ingen medaljer.</p>
-      <p id="guideBevaegelse" class="hidden"><b>"Bevægelse":</b> Et program på 10 minutter med hop, løb og sprint, som gør jer hurtigere og stærkere i benene. Tryk "Start program", så viser appen øvelserne én ad gangen med et ur, der siger, hvornår der skal arbejdes, og hvornår der er pause. Hver øvelse har en kort beskrivelse og et "Husk". Træn på græs eller et blødt underlag, og stop, hvis noget gør ondt. Der gemmes intet - det er bare god træning.</p>
+      <p id="guideBevaegelse" class="hidden"><b>"Bevægelse":</b> Sprint, hop og spring, der gør jer hurtigere. Vælg programmet Kort eller Fuld, så viser appen øvelserne én ad gangen. Nogle øvelser er på tid, og uret går selv videre. Andre er et antal, fx "5 til hver side" - tryk "Færdig", når I har lavet dem, så starter pausen. Træn højst 2 gange om ugen med mindst én hviledag imellem. Start med Kort, og gå først til Fuld efter ca. 4 uger, når landingerne er bløde og sikre - de yngste bliver på Kort. Hold pauserne, for man bliver hurtigere af at løbe og springe frisk, ikke træt. Træn på græs eller et blødt underlag, og stop, hvis noget gør ondt. Der gemmes intet - det er bare god træning.</p>
       <p><b>"Duel":</b> Udfordr en holdkammerat i en fri duel, som "flest jongleringer" eller "fedeste trick" - eller, hvis jeres årgang kører Talentmærket, i en af øvelserne derfra. Modstanderen skal acceptere, før I begge kan uploade hver jeres video. Træneren afgør, hvem der vinder.</p>
       <p><b>"Rangliste":</b> Se hvordan point fordeler sig mellem spillerne - denne uge, denne måned eller samlet. Kun point fra Fodteknik og Jonglering tæller med. Talentmærket og dueller giver ingen point - de belønnes med medaljer og sejre.</p>
       <p><b>"Månedens spiller":</b> Hver måned bliver én spiller i hver årgang Månedens spiller og får et emblem. Det er den, der har trænet fodteknik flest dage. Ved lighed tæller træningstid, så antal øvelser og så point. Man kan ikke vinde to måneder i træk. Kun børn med eget login kan vinde. Vinderen findes den 5. i den næste måned og står øverst på ranglisten og på spillerens profil.</p>
@@ -2634,8 +2649,8 @@ async function toggleYearBevaegelse(year){
   const y = normalizeYearValue(year);
   const on = bevaegelseOn(y);
   const tekst = on
-    ? `Slå Bevægelse FRA for årgang ${y}?\n\nFamilierne mister fanen "Bevægelse" med 10-minutters-programmet. Der er intet gemt om børnene, så intet går tabt.\n\nDu kan slå det til igen når som helst.`
-    : `Slå Bevægelse TIL for årgang ${y}?\n\nSpillerne i årgangen får fanen "Bevægelse": ${BEVAEGELSE.length} øvelser med hop, løb og sprint og et program på 10 minutter. Der gemmes intet om børnene, og der er ingen point.\n\nDu kan slå det fra igen når som helst.`;
+    ? `Slå Bevægelse FRA for årgang ${y}?\n\nFamilierne mister fanen "Bevægelse" med programmerne Kort og Fuld. Der er intet gemt om børnene, så intet går tabt.\n\nDu kan slå det til igen når som helst.`
+    : `Slå Bevægelse TIL for årgang ${y}?\n\nSpillerne i årgangen får fanen "Bevægelse": ${BEVAEGELSE.length} øvelser med sprint, hop og spring i to programmer, Kort og Fuld. Der gemmes intet om børnene, og der er ingen point.\n\nDu kan slå det fra igen når som helst.`;
   if(!await spoerg(tekst, {ja: on ? "Slå fra" : "Slå til"})) return;
   try{
     await setDoc(doc(db, "clubConfig", "modules"),
@@ -6172,7 +6187,7 @@ async function deleteGuideVideo(key){
 
 // ---------------------------------------------------------------------------
 // BEVAEGELSE (v15.88)
-// Et program paa 10 minutter med hop, loeb og sprint. Modulet er bevidst helt uden data
+// To programmer med hop, loeb og sprint - Kort og Fuld. Modulet er bevidst helt uden data
 // (ejerens beslutning): ingen point, ingen streak, intet gemt pr. barn - siden viser
 // oevelserne, og programmets ur koerer i browseren og skriver intet. Det eneste, der ligger
 // i databasen, er admins valg af aargange (clubConfig/modules, feltet bevaegelse) og
@@ -6182,92 +6197,77 @@ async function deleteGuideVideo(key){
 // vaerdien true ser det. (Talentmaerket er omvendt: til, til det slaas fra.)
 
 // BEVAEGELSE - DATA. Ren data og beregning uden DOM og database - tests/logik/bevaegelse.test.mjs
-// henter blokken herfra og regner tidslinjen efter.
+// henter blokken herfra. Alle tal staar HER og kun her: trin, runder, store spring og varighed regnes ud.
+//
+// Oevelserne i programmets raekkefoelge - sprintene tidligt, mens barnet er frisk. Hver har:
+//   sek       - en tidsstyret runde (uret taeller ned og gaar selv videre), ELLER
+//   maal      - en runde med gentagelser (barnet trykker "Færdig"), plus anslaaetSek: hvor
+//               mange sekunder runden cirka tager - kun til "ca. N min";
+//   pause     - sekunders pause efter hver runde (den allersidste pause i programmet springes over);
+//   store     - store spring pr. runde (begge sider og ben talt med). Fjederhop og hopsaloeb er
+//               smaa hop paa tid og taelles ikke;
+//   sprint    - true: antallet af runder er programmets "sprints", ellers dets "runder".
 const BEVAEGELSE = [
-  {kode:"a", navn:"Pogos",
-   tekst:"Små, hurtige hop på forfoden med næsten strakte ben. Fødderne rører kun jorden et kort øjeblik - du hopper som en bold.",
-   husk:"Bliv oppe på forfoden, og lad hælene svæve."},
-  {kode:"b", navn:"Skips",
+  {kode:"b", navn:"Hopsaløb", sek:20, pause:30, store:0,
    tekst:"Spring fremad med et højt knæ og den modsatte arm med op. Skift side for hvert spring.",
    husk:"Let og i rytme - ikke hurtigt."},
-  {kode:"c", navn:"Skaters",
+  {kode:"g", navn:"Sprint", maal:"Sprint 15 meter", anslaaetSek:5, pause:90, store:0, sprint:true,
+   tekst:"Sprint 15 meter, så hurtigt du kan. Gå roligt tilbage i pausen.",
+   husk:"Fuld fart hele vejen - og helt rolig gang tilbage."},
+  {kode:"a", navn:"Fjederhop", sek:20, pause:45, store:0,
+   tekst:"Hurtige, fjedrende hop på forfoden i 20 sekunder, med næsten strakte ben - som en bold. Stop før tid, hvis hoppene bliver tunge.",
+   husk:"Bliv oppe på forfoden, og lad hælene svæve."},
+  {kode:"c", navn:"Skøjtehop", maal:"5 til hver side", anslaaetSek:15, pause:45, store:10,
    tekst:"Hop fra side til side, fra det ene ben over på det andet, som en skøjteløber.",
    husk:"Stå stille et øjeblik på landingsbenet, før du hopper tilbage."},
-  {kode:"d", navn:"Broad jumps",
-   tekst:"Længdespring med samlede ben. Sving armene, og hop så langt frem, du kan. 4 hop pr. runde.",
-   husk:"Land blødt i knæene, og stå helt stille, før du tager næste hop."},
-  {kode:"e", navn:"Straight bound",
-   tekst:"Lange, fjedrende løbespring ligeud - fra fod til fod. Knæet frem, og armene med.",
+  {kode:"e", navn:"Løbespring", maal:"5 på hvert ben", anslaaetSek:15, pause:45, store:10,
+   tekst:"Lange, fjedrende løbespring ligeud - fra fod til fod. Knæet frem, og armene med. Gå tilbage i pausen.",
    husk:"Hellere lange og lette spring end hurtige."},
-  {kode:"f", navn:"Drop jumps",
-   tekst:"Træd ned fra et lavt trin, land på begge fødder, og hop med det samme lige op i luften. 4 hop pr. runde.",
-   husk:"Kun fra et lavt trin - højst 20-30 cm, fx det nederste trappetrin. Ikke fra en kasse."},
-  {kode:"g", navn:"Sprints",
-   tekst:"Sprint 15 meter, så hurtigt du kan. Gå roligt tilbage, og start igen. 3 sprint i alt.",
-   husk:"Gå helt roligt tilbage - så er du klar til næste sprint."}
+  {kode:"d", navn:"Længdehop", maal:"5 spring", anslaaetSek:20, pause:45, store:5,
+   tekst:"Længdespring med samlede ben. Sving armene, og hop så langt frem, du kan.",
+   husk:"Land blødt i knæene, og stå helt stille, før du tager næste spring."},
+  {kode:"f", navn:"Hop ned og op", maal:"5 hop fra et lavt trin", anslaaetSek:20, pause:45, store:5,
+   tekst:"Træd ned fra et lavt trin, land på begge fødder, og hop med det samme lige op i luften.",
+   husk:"Kun fra et lavt trin - højst 20-30 cm, fx det nederste trappetrin. Ikke fra en kasse."}
 ];
-const BEVAEGELSE_OPVARMNING = {navn:"Opvarmning", tekst:"Let løb på stedet, høje knæ og hælspark."};
-// Programmet i raekkefoelge. kode null er opvarmningen. En oevelse har et antal runder af
-// "kor" sekunders arbejde og "pause" sekunders pause; sprintenes 20 sekunder er sprint OG
-// gang tilbage, saa de har ingen pause for sig.
-const BEVAEGELSE_PROGRAM = [
-  {kode:null, sek:60},
-  {kode:"a", runder:2, kor:20, pause:20},
-  {kode:"b", runder:2, kor:20, pause:20},
-  {kode:"c", runder:2, kor:20, pause:20},
-  {kode:"d", runder:2, kor:20, pause:20},
-  {kode:"e", runder:2, kor:20, pause:20},
-  {kode:"f", runder:2, kor:20, pause:20},
-  {kode:"g", runder:3, kor:20, pause:0}
-];
+const BEVAEGELSE_OPVARMNING = {navn:"Opvarmning", sek:120, tekst:"Let løb på stedet, høje knæ og hælspark."};
+// De to programmer: samme oevelser og samme gentagelser pr. runde - kun antallet af runder er forskelligt.
+// form: "blokke" = alle runder af én oevelse i traek, saa naeste oevelse (standard);
+//       "rundgang" = alle oevelser én gang, saa hele runden igen (en oevelse med faerre runder
+//       - fx sprint - falder ud af de sidste runder).
+const BEVAEGELSE_PROGRAMMER = {
+  kort: {navn:"Kort", runder:2, sprints:3, form:"blokke"},
+  fuld: {navn:"Fuld", runder:3, sprints:4, form:"blokke"}
+};
 function bevaegelseOevelse(kode){ return BEVAEGELSE.find(e=>e.kode === kode) || null; }
-// Programmet foldet ud til trin: hvert trin har sin start og varighed i sekunder.
-// type: "opvarmning", "kor" (arbejde), "pause" eller "sprint".
-function bevaegelseTrin(){
-  const ud = [];
-  let t = 0;
-  BEVAEGELSE_PROGRAM.forEach((b, blok)=>{
-    if(!b.kode){
-      ud.push({blok, type:"opvarmning", kode:null, navn:BEVAEGELSE_OPVARMNING.navn, start:t, sek:b.sek});
-      t += b.sek;
-      return;
-    }
-    const ex = bevaegelseOevelse(b.kode);
-    for(let r = 1; r <= b.runder; r++){
-      ud.push({blok, type: b.pause ? "kor" : "sprint", kode:b.kode, navn:ex.navn, runde:r, runder:b.runder, start:t, sek:b.kor});
-      t += b.kor;
-      if(b.pause){
-        ud.push({blok, type:"pause", kode:b.kode, navn:ex.navn, runde:r, runder:b.runder, start:t, sek:b.pause});
-        t += b.pause;
-      }
-    }
-  });
+function bevaegelseProgram(id){ return BEVAEGELSE_PROGRAMMER[id] || null; }
+function bevaegelseRunder(ex, id){ const p = bevaegelseProgram(id); return p ? (ex.sprint ? p.sprints : p.runder) : 0; }
+// Programmet foldet ud til trin. type: "opvarmning" og "pause" (tidsstyret), "tid" (en
+// tidsstyret runde) eller "maal" (en runde med gentagelser - barnet trykker Færdig).
+// sek er trinnets laengde; for "maal" er det kun et skoen (anslaaetSek).
+function bevaegelseTrin(id){
+  if(!bevaegelseProgram(id)) return [];
+  const ud = [{type:"opvarmning", kode:null, navn:BEVAEGELSE_OPVARMNING.navn, sek:BEVAEGELSE_OPVARMNING.sek}];
+  const runde = (ex, r, n)=>{
+    ud.push(ex.sek ? {type:"tid", kode:ex.kode, navn:ex.navn, runde:r, runder:n, sek:ex.sek}
+      : {type:"maal", kode:ex.kode, navn:ex.navn, runde:r, runder:n, maal:ex.maal, sek:ex.anslaaetSek});
+    ud.push({type:"pause", kode:ex.kode, navn:ex.navn, runde:r, runder:n, sek:ex.pause});
+  };
+  if(bevaegelseProgram(id).form === "rundgang"){
+    const flest = Math.max(...BEVAEGELSE.map(ex=>bevaegelseRunder(ex, id)));
+    for(let r = 1; r <= flest; r++) BEVAEGELSE.forEach(ex=>{ const n = bevaegelseRunder(ex, id); if(r <= n) runde(ex, r, n); });
+  } else {
+    BEVAEGELSE.forEach(ex=>{ const n = bevaegelseRunder(ex, id); for(let r = 1; r <= n; r++) runde(ex, r, n); });
+  }
+  if(ud[ud.length - 1].type === "pause") ud.pop();   // ingen pause efter det allersidste
   return ud;
 }
-function bevaegelseVarighed(){ return bevaegelseTrin().reduce((s, x)=>s + x.sek, 0); }
-// Hvornaar hver oevelse begynder - og "Færdig" til sidst.
-function bevaegelseTidslinje(){
-  const ud = [];
-  bevaegelseTrin().forEach(x=>{ if(!ud.length || ud[ud.length - 1].blok !== x.blok) ud.push({blok:x.blok, kode:x.kode, navn:x.navn, start:x.start}); });
-  ud.push({blok:null, kode:null, navn:"Færdig", start:bevaegelseVarighed()});
-  return ud.map(x=>({kode:x.kode, navn:x.navn, start:x.start}));
-}
-function bevaegelseUr(sek){
-  const s = Math.max(0, Math.ceil(sek));
-  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
-}
-// Hvor i programmet man er, naar der er gaaet ms millisekunder: trinnet, hvor meget der er
-// tilbage af det og af hele programmet. Regnes af tiden alene, ikke af antal tik.
-function bevaegelseStatus(ms){
-  const trin = bevaegelseTrin(), total = bevaegelseVarighed();
-  const sek = Math.max(0, (Number(ms) || 0) / 1000);
-  if(sek >= total) return {faerdig:true, nr:trin.length, trin:null, naeste:null, igen:0, ialtIgen:0};
-  const nr = trin.findIndex(x=>sek < x.start + x.sek);
-  const x = trin[nr];
-  const naesteBlok = trin.find(y=>y.blok > x.blok) || null;
-  return {faerdig:false, nr, trin:x, naeste:trin[nr + 1] || null, naesteOevelse:naesteBlok ? naesteBlok.navn : "Færdig",
-    igen:x.start + x.sek - sek, ialtIgen:total - sek};
-}
+// Store spring i et program (skoejtehop begge sider, loebespring begge ben, laengdehop og hop ned og op).
+function bevaegelseStoreSpring(id){ return BEVAEGELSE.reduce((s, ex)=>s + ex.store * bevaegelseRunder(ex, id), 0); }
+// Anslaaet varighed i sekunder fra trin nr og frem (uden det, der allerede er gaaet af trinnet).
+function bevaegelseAnslaaet(id, fraNr){ return bevaegelseTrin(id).slice(fraNr || 0).reduce((s, x)=>s + x.sek, 0); }
+// "ca. N min" - rundet op, saa det hellere tager lidt kortere tid end lovet.
+function bevaegelseMinutter(sek){ return Math.max(1, Math.ceil(sek / 60)); }
 // BEVAEGELSE - SIDEN
 
 // Hvem ser modulet. Opt-in: kun vaerdien true taeller.
@@ -6302,45 +6302,46 @@ function applyBevaegelseVisibility(){
   if(side && !side.classList.contains("hidden")) showPage(seSomSpiller || isPlayer() ? "footwork" : "players");
 }
 let bevaegelseTegnet = "";
+// Hvad der skal ske i en runde, kort: "20 sek.", "3 spring", "Sprint 15 meter".
+function bevaegelseRundeTekst(ex){ return ex.sek ? ex.sek + " sek." : ex.maal; }
 function renderBevaegelse(){
   if(seSomSpiller && !tegnerSomSpiller) return somSpiller(renderBevaegelse);   // Se som spiller: tegnes som barnet
   const prog = document.getElementById("bevaegelseProgramArea"), area = document.getElementById("bevaegelseArea");
   if(!prog || !area) return;
   if(!prog.dataset.filled){
-    prog.innerHTML = `<div class="phasehead">Programmet<span>10 minutter i alt</span></div>
-      <div class="bevtid">${bevaegelseTidslinje().map(x=>`<b>${bevaegelseUr(x.start)}</b><span>${escapeHtml(x.navn)}</span>`).join("")}</div>
-      <p class="small" style="margin:8px 0 0">Opvarmning 1 minut. Så 2 runder af hver øvelse: 20 sekunder, hvor du kører, og 20 sekunders pause. Til sidst 3 sprint, hvor du hver gang har 20 sekunder til at sprinte og gå tilbage.</p>`;
+    prog.innerHTML = Object.entries(BEVAEGELSE_PROGRAMMER).map(([id, p])=>{
+      const min = bevaegelseMinutter(bevaegelseAnslaaet(id));
+      return `<button type="button" class="bevvalg" id="bevStart-${id}" onclick="startBevaegelse('${id}')" aria-label="Start ${escapeHtml(p.navn)}: ca. ${min} minutter">
+        <span class="bevvalgnavn">▶ ${escapeHtml(p.navn)}</span>
+        <span class="bevvalgtal">ca. ${min} min · ${p.runder} runder · ${p.sprints} sprint · ${bevaegelseStoreSpring(id)} store spring</span></button>`;
+    }).join("");
     prog.dataset.filled = "1";
   }
   // Oevelserne tegnes kun om, naar noget har aendret sig (en video er lagt op eller slettet),
   // saa et tryk paa "Se video" ikke rammer en knap, der lige er skiftet ud.
-  const runder = kode=>BEVAEGELSE_PROGRAM.find(b=>b.kode === kode);
   const html = `<div class="phasehead sektion">Øvelserne<span>I den rækkefølge, de kommer</span></div>`
-    + BEVAEGELSE.map(ex=>{
-      const b = runder(ex.kode);
-      return `<div class="ladderrow">
-        <div class="laddermid"><b>${escapeHtml(ex.navn)}</b><span class="medalmark">${b.runder} × ${b.kor} sek.</span>
-          <div class="ladderstep">${escapeHtml(ex.tekst)}<span class="bevhusk">Husk: ${escapeHtml(ex.husk)}</span></div>${guideVideoKnap("b_" + ex.kode, ex.navn)}</div>
-      </div>`;
-    }).join("");
+    + BEVAEGELSE.map(ex=>`<div class="ladderrow">
+        <div class="laddermid"><b>${escapeHtml(ex.navn)}</b><span class="medalmark">${escapeHtml(bevaegelseRundeTekst(ex))}</span>
+          <div class="ladderstep">${escapeHtml(ex.tekst)}<span class="bevhusk">Husk: ${escapeHtml(ex.husk)}</span>
+          <span class="bevrunder">Kort ${bevaegelseRunder(ex, "kort")} · Fuld ${bevaegelseRunder(ex, "fuld")} ${ex.sprint ? "sprint" : "runder"} · ${ex.pause} sek. pause</span></div>${guideVideoKnap("b_" + ex.kode, ex.navn)}</div>
+      </div>`).join("");
   if(bevaegelseTegnet !== html || !area.firstChild){ area.innerHTML = html; bevaegelseTegnet = html; }
 }
 
 // BEVAEGELSE - PROGRAMMETS UR
-// Tiden regnes af vaeguret (Date.now) fra programmets start - ikke af, hvor mange gange
-// uret har tikket. En telefon, der sover eller lægger fanen i baggrunden, tikker sjaeldnere;
-// naar den vaagner, staar uret, hvor det skal. Pause flytter starttidspunktet, naar man
-// fortsaetter, og "Spring over" flytter det til naeste trins start.
+// Tidsstyrede trin (opvarmning, hopsaløb, fjederhop, pauserne) taeller ned og gaar selv videre. Et
+// trin med gentagelser ("5 til hver side") har intet ur: barnet trykker "Færdig", og pausen
+// starter. Tiden regnes af vaeguret (Date.now): hvert tidsstyret trin husker, hvornaar det
+// startede, og naeste trin starter, hvor det forrige sluttede - ikke naar uret tikker. En
+// telefon, der sover eller laegger fanen i baggrunden, tikker sjaeldnere; naar den vaagner,
+// staar programmet, hvor tiden siger (dog aldrig forbi et trin med gentagelser, som venter
+// paa barnet). Pause flytter starttidspunktet, naar man fortsaetter.
 // Skaermen holdes vaagen med Wake Lock, hvor browseren kan; laasen slippes ved stop, ved
 // faerdig og naar siden skjules (og tages igen, naar man kommer tilbage). Der er ingen lyd.
 // INTET skrives i databasen.
-let bevKoersel = null;      // {fra, pauseVed, nr, faerdig, uret}
+let bevKoersel = null;      // {id, trin, nr, fra, pauseVed, faerdig, uret}
 let bevLaas = null, bevLaasBeder = false;
 let bevFokusFoer = null;
-function bevaegelseGaaet(){
-  if(!bevKoersel) return 0;
-  return (bevKoersel.pauseVed !== null ? bevKoersel.pauseVed : Date.now()) - bevKoersel.fra;
-}
 function bevaegelseVibrer(moenster){
   try{ if(typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate(moenster); }catch(e){}
 }
@@ -6382,106 +6383,138 @@ function bevaegelseBag(){
   document.body.appendChild(bag);
   return bag;
 }
+function bevaegelseNu(){ return bevKoersel.pauseVed !== null ? bevKoersel.pauseVed : Date.now(); }
+// Sekunder tilbage af det aktuelle trin (for et trin med gentagelser: skoennet).
+function bevaegelseIgen(){
+  const x = bevKoersel.trin[bevKoersel.nr];
+  return x.type === "maal" ? x.sek : Math.max(0, x.sek - (bevaegelseNu() - bevKoersel.fra) / 1000);
+}
+function bevaegelseIaltTekst(){
+  return "ca. " + bevaegelseMinutter(bevaegelseIgen() + bevaegelseAnslaaet(bevKoersel.id, bevKoersel.nr + 1)) + " min";
+}
+// Naeste oevelse efter trin nr (en anden oevelse end den, man er i gang med).
+function bevaegelseNaesteOevelse(nr){
+  const t = bevKoersel.trin, nu = t[nr];
+  const n = t.slice(nr + 1).find(x=>x.type !== "pause" && x.kode !== nu.kode);
+  return n ? n.navn : "Færdig";
+}
 function bevaegelseTegn(){
   const bag = bevaegelseBag();
   if(!bevKoersel) return;
+  const p = bevaegelseProgram(bevKoersel.id);
   if(bevKoersel.faerdig){
     bag.className = "bevbag faerdig";
-    bag.innerHTML = `<div class="bevtop"><span>Bevægelse</span><span>10:00</span></div>
+    bag.innerHTML = `<div class="bevtop"><span>Bevægelse · ${escapeHtml(p.navn)}</span><span></span></div>
       <div class="bevmidt" aria-live="polite">
         <div class="bevtilstand" id="bevTilstand">Færdig!</div>
         <div class="bevnavn" id="bevNavn">Godt gået</div>
-        <div class="bevtekst">Du har været igennem alle ${BEVAEGELSE.length} øvelser på 10 minutter. Drik lidt vand, og gå et par minutter, så benene kan falde til ro.</div>
+        <div class="bevtekst" id="bevTekst">Du har været igennem alle ${BEVAEGELSE.length} øvelser - ${p.sprints} sprint og ${bevaegelseStoreSpring(bevKoersel.id)} store spring. Drik lidt vand, og gå et par minutter, så benene kan falde til ro.</div>
       </div>
       <div class="bevknapper"><button type="button" class="btn" id="bevLuk" onclick="bevaegelseStop()">Luk</button></div>`;
     bag.querySelector("#bevLuk").focus();
     return;
   }
-  const st = bevaegelseStatus(bevaegelseGaaet());
-  const x = st.trin, pauset = bevKoersel.pauseVed !== null;
+  const x = bevKoersel.trin[bevKoersel.nr], pauset = bevKoersel.pauseVed !== null;
   const ex = x.kode ? bevaegelseOevelse(x.kode) : null;
-  let tilstand, runde, tekst;
+  const naeste = bevKoersel.trin[bevKoersel.nr + 1] || null;
+  let tilstand, runde, stort, tekst;
   if(x.type === "pause"){
+    const gaa = ex.sprint || ex.kode === "e" ? ", og gå roligt tilbage" : "";
     tilstand = "Pause";
-    runde = `Runde ${x.runde}/${x.runder}`;
-    const n = st.naeste;
-    tekst = n && n.kode === x.kode ? `Pust ud. Næste runde: ${x.navn} ${n.runde}/${n.runder}.`
-      : n ? `Pust ud. Gør klar til ${n.navn}${bevaegelseOevelse(n.kode) ? " - " + bevaegelseOevelse(n.kode).husk : ""}` : "Pust ud.";
+    runde = `Runde ${x.runde}/${x.runder} klaret`;
+    stort = String(Math.ceil(bevaegelseIgen()));
+    tekst = naeste && naeste.kode === x.kode
+      ? `Pust ud${gaa}. Næste: ${naeste.navn} ${naeste.runde}/${naeste.runder}.`
+      : `Pust ud${gaa}. Gør klar til ${naeste.navn}: ${bevaegelseOevelse(naeste.kode).husk}`;
   } else if(x.type === "opvarmning"){
-    tilstand = "Kør!"; runde = "1 minut"; tekst = BEVAEGELSE_OPVARMNING.tekst;
-  } else if(x.type === "sprint"){
-    tilstand = "Kør!"; runde = `Sprint ${x.runde}/${x.runder}`; tekst = "Sprint 15 meter - og gå roligt tilbage.";
+    tilstand = "Kør!"; runde = "Opvarmning"; stort = String(Math.ceil(bevaegelseIgen())); tekst = BEVAEGELSE_OPVARMNING.tekst;
+  } else if(x.type === "tid"){
+    tilstand = "Kør!"; runde = `Runde ${x.runde}/${x.runder}`; stort = String(Math.ceil(bevaegelseIgen())); tekst = "Husk: " + ex.husk;
   } else {
-    tilstand = "Kør!"; runde = `Runde ${x.runde}/${x.runder}`; tekst = "Husk: " + ex.husk;
+    tilstand = "Kør!"; runde = `Runde ${x.runde}/${x.runder}`; stort = x.maal; tekst = "Husk: " + ex.husk;
   }
+  const maal = x.type === "maal";
   bag.className = "bevbag" + (x.type === "pause" || pauset ? " pause" : "");
-  bag.innerHTML = `<div class="bevtop"><span>Bevægelse</span><span>Tilbage i alt <b id="bevIalt">${bevaegelseUr(st.ialtIgen)}</b></span></div>
+  bag.innerHTML = `<div class="bevtop"><span>Bevægelse · ${escapeHtml(p.navn)}</span><span>Tilbage <b id="bevIalt">${bevaegelseIaltTekst()}</b></span></div>
     <div class="bevmidt">
       <div aria-live="polite">
         <div class="bevtilstand" id="bevTilstand">${pauset ? "På pause" : escapeHtml(tilstand)}</div>
         <div class="bevnavn" id="bevNavn">${escapeHtml(x.navn)}</div>
         <div class="bevrunde" id="bevRunde">${escapeHtml(runde)}</div>
       </div>
-      <div class="bevur" id="bevUr">${Math.max(0, Math.ceil(st.igen))}</div>
+      <div class="${maal ? "bevmaal" : "bevur"}" id="bevUr">${escapeHtml(stort)}</div>
       <div class="bevtekst" id="bevTekst">${escapeHtml(tekst)}</div>
-      <div class="bevnaeste" id="bevNaeste">Næste øvelse: <b>${escapeHtml(st.naesteOevelse)}</b></div>
+      <div class="bevnaeste" id="bevNaeste">Næste øvelse: <b>${escapeHtml(bevaegelseNaesteOevelse(bevKoersel.nr))}</b></div>
     </div>
     <div class="bevknapper">
-      <button type="button" class="btn" id="bevPause" onclick="bevaegelsePause()">${pauset ? "Fortsæt" : "Pause"}</button>
+      ${maal ? `<button type="button" class="btn bevfaerdig" id="bevFaerdig" onclick="bevaegelseFaerdigRunde()">Færdig</button>`
+        : `<button type="button" class="btn" id="bevPause" onclick="bevaegelsePause()">${pauset ? "Fortsæt" : "Pause"}</button>`}
       <button type="button" class="btn secondary" id="bevSpring" onclick="bevaegelseSpring()">Spring over</button>
       <button type="button" class="btn secondary" id="bevStop" onclick="bevaegelseStop()">Stop</button>
     </div>`;
 }
+// Gaa til trin nr, der starter paa vaegurets tidspunkt fra (ms).
+function bevaegelseGaaTil(nr, fra){
+  if(nr >= bevKoersel.trin.length) return bevaegelseFaerdig();
+  bevKoersel.nr = nr;
+  bevKoersel.fra = fra;
+  const fokus = document.activeElement && document.activeElement.id;
+  bevaegelseTegn();
+  const el = (fokus && document.getElementById(fokus)) || document.getElementById("bevFaerdig") || document.getElementById("bevPause");
+  if(el) el.focus();
+  bevaegelseVibrer(bevKoersel.trin[nr].type === "pause" ? [120, 80, 120] : [350]);
+}
 function bevaegelseTik(){
   if(!bevKoersel || bevKoersel.faerdig) return;
-  const st = bevaegelseStatus(bevaegelseGaaet());
-  if(st.faerdig) return bevaegelseFaerdig();
-  if(st.nr !== bevKoersel.nr){
-    const foerste = bevKoersel.nr < 0;
-    bevKoersel.nr = st.nr;
-    const fokus = document.activeElement && document.activeElement.id;
-    bevaegelseTegn();
-    if(fokus) document.getElementById(fokus)?.focus();
-    if(!foerste) bevaegelseVibrer(st.trin.type === "pause" ? [120, 80, 120] : [350]);
-    return;
+  // Tidsstyrede trin, der er udloebet, afloeses - flere i traek, hvis telefonen har sovet.
+  // Hvert nyt trin starter, hvor det forrige sluttede. Et trin med gentagelser stopper loebet.
+  let nr = bevKoersel.nr, fra = bevKoersel.fra, skiftet = false;
+  const nu = bevaegelseNu();
+  while(nr < bevKoersel.trin.length && bevKoersel.trin[nr].type !== "maal" && nu - fra >= bevKoersel.trin[nr].sek * 1000){
+    fra += bevKoersel.trin[nr].sek * 1000;
+    nr++;
+    skiftet = true;
   }
+  if(skiftet) return bevaegelseGaaTil(nr, nr < bevKoersel.trin.length && bevKoersel.trin[nr].type === "maal" ? nu : fra);
   // Kun tallene skrives om mellem skiftene.
   const ur = document.getElementById("bevUr"), ialt = document.getElementById("bevIalt");
-  const s = String(Math.max(0, Math.ceil(st.igen))), i = bevaegelseUr(st.ialtIgen);
-  if(ur && ur.textContent !== s) ur.textContent = s;
-  if(ialt && ialt.textContent !== i) ialt.textContent = i;
+  if(ur && bevKoersel.trin[nr].type !== "maal"){ const s = String(Math.ceil(bevaegelseIgen())); if(ur.textContent !== s) ur.textContent = s; }
+  if(ialt){ const i = bevaegelseIaltTekst(); if(ialt.textContent !== i) ialt.textContent = i; }
 }
-function startBevaegelse(){
+function startBevaegelse(id){
   if(!currentUser) return;
-  if(bevKoersel) return;
+  if(bevKoersel || !bevaegelseProgram(id)) return;
   bevFokusFoer = document.activeElement;
-  bevKoersel = {fra: Date.now(), pauseVed: null, nr: -1, faerdig: false, uret: null};
+  bevKoersel = {id, trin: bevaegelseTrin(id), nr: 0, fra: Date.now(), pauseVed: null, faerdig: false, uret: null};
   bevaegelseBag().classList.remove("hidden");
-  bevaegelseTik();
+  bevaegelseTegn();
   bevKoersel.uret = setInterval(bevaegelseTik, 250);
   bevaegelseHoldVaagen();
   document.getElementById("bevPause")?.focus();
 }
 function bevaegelsePause(){
-  if(!bevKoersel || bevKoersel.faerdig) return;
+  if(!bevKoersel || bevKoersel.faerdig || bevKoersel.trin[bevKoersel.nr].type === "maal") return;
   const nu = Date.now();
   if(bevKoersel.pauseVed === null) bevKoersel.pauseVed = nu;
   else { bevKoersel.fra += nu - bevKoersel.pauseVed; bevKoersel.pauseVed = null; }
   bevaegelseTegn();
   document.getElementById("bevPause")?.focus();
 }
+// Barnet har lavet sine gentagelser: pausen starter nu.
+function bevaegelseFaerdigRunde(){
+  if(!bevKoersel || bevKoersel.faerdig || bevKoersel.trin[bevKoersel.nr].type !== "maal") return;
+  bevaegelseGaaTil(bevKoersel.nr + 1, Date.now());
+}
 function bevaegelseSpring(){
   if(!bevKoersel || bevKoersel.faerdig) return;
-  const st = bevaegelseStatus(bevaegelseGaaet());
-  if(st.faerdig) return bevaegelseFaerdig();
-  const til = (st.trin.start + st.trin.sek) * 1000;
-  bevKoersel.fra = (bevKoersel.pauseVed !== null ? bevKoersel.pauseVed : Date.now()) - til;
-  bevaegelseTik();
+  bevKoersel.pauseVed = null;
+  bevaegelseGaaTil(bevKoersel.nr + 1, Date.now());
 }
 function bevaegelseFaerdig(){
   if(!bevKoersel) return;
   clearInterval(bevKoersel.uret);
   bevKoersel.faerdig = true;
+  bevKoersel.pauseVed = null;
   bevaegelseSlipVaagen();
   bevaegelseVibrer([200, 100, 200, 100, 400]);
   bevaegelseTegn();
@@ -6706,7 +6739,7 @@ setInterval(()=>{ if(renderVenter && !uiOptaget() && Date.now() - sidsteBeroerin
 renderExerciseInfo();
 function forceReload(){ location.reload(); }
 
-Object.assign(window,{startSeSomSpiller,stopSeSomSpiller,visGuideVideo,lukGuideVideo,vaelgGuideVideo,uploadGuideVideo,deleteGuideVideo,login,logout,resetPassword,showPage,openPrivacy,closePrivacy,acceptPrivacy,saveNote,registerJuggle,undoJuggle,undoJuggleTrick,correctJuggle,correctJuggleTrick,registerFootwork,setFootworkDay,requestFootworkJoker,cancelFootworkJoker,decideFootworkJoker,clearFootworkJoker,correctFootwork,correctFootworkDay,resetFootworkDay,requestOwnDeletion,cancelOwnDeletionRequest,declineDeletionRequest,addPlayer,deletePlayer,renderTracking,renderOverview,renderStreakOverview,renderGuideLevels,toggleYearTalentmaerke,toggleYearBevaegelse,startBevaegelse,bevaegelsePause,bevaegelseSpring,bevaegelseStop,selectStep,togglePassed,editCoach,saveCoachAccess,cancelCoachEdit,forceReload,migrateOldPlayers,openPlayerProfile,selectProfileForTracking,exportBackupJson,downloadBackupJson,exportBackupCsv,createCoachFromAdmin,migrateYearsToBirthYears,setPlayerListFilter,addAdminYear,toggleAdminYear,createPlayerLoginFromAdmin,changeOwnPassword,changeForcedPassword,submitTraining,createChallenge,respondChallenge,submitChallengeVideo,reviewSubmission,renderLeaderboard,setLeaderboardPeriod,setLeaderboardScope,rebuildClubRanking,moveNotesOffPlayers,setPlayerGender,setChallengeCreateType,fillFreestylePreset,judgeFreestyleChallenge,toggleMedalHandedOver,markSubmissionViewed,deleteViewedSubmissionVideo,deleteUserAccess,toggleUserActive,syncPlayerLoginFlags});
+Object.assign(window,{startSeSomSpiller,stopSeSomSpiller,visGuideVideo,lukGuideVideo,vaelgGuideVideo,uploadGuideVideo,deleteGuideVideo,login,logout,resetPassword,showPage,openPrivacy,closePrivacy,acceptPrivacy,saveNote,registerJuggle,undoJuggle,undoJuggleTrick,correctJuggle,correctJuggleTrick,registerFootwork,setFootworkDay,requestFootworkJoker,cancelFootworkJoker,decideFootworkJoker,clearFootworkJoker,correctFootwork,correctFootworkDay,resetFootworkDay,requestOwnDeletion,cancelOwnDeletionRequest,declineDeletionRequest,addPlayer,deletePlayer,renderTracking,renderOverview,renderStreakOverview,renderGuideLevels,toggleYearTalentmaerke,toggleYearBevaegelse,startBevaegelse,bevaegelsePause,bevaegelseSpring,bevaegelseStop,bevaegelseFaerdigRunde,selectStep,togglePassed,editCoach,saveCoachAccess,cancelCoachEdit,forceReload,migrateOldPlayers,openPlayerProfile,selectProfileForTracking,exportBackupJson,downloadBackupJson,exportBackupCsv,createCoachFromAdmin,migrateYearsToBirthYears,setPlayerListFilter,addAdminYear,toggleAdminYear,createPlayerLoginFromAdmin,changeOwnPassword,changeForcedPassword,submitTraining,createChallenge,respondChallenge,submitChallengeVideo,reviewSubmission,renderLeaderboard,setLeaderboardPeriod,setLeaderboardScope,rebuildClubRanking,moveNotesOffPlayers,setPlayerGender,setChallengeCreateType,fillFreestylePreset,judgeFreestyleChallenge,toggleMedalHandedOver,markSubmissionViewed,deleteViewedSubmissionVideo,deleteUserAccess,toggleUserActive,syncPlayerLoginFlags});
 </script>
 </body>
 </html>
